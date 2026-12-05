@@ -100,7 +100,7 @@ class _BannerSliderState extends State<BannerSlider> {
                 height: 8,
                 decoration: BoxDecoration(
                   gradient: i == _index ? AppGradients.pink : null,
-                  color: i == _index ? null : const Color(0xFFD9CDE6),
+                  color: i == _index ? null : AppColors.border,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),

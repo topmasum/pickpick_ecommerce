@@ -36,7 +36,7 @@ class ProductCard extends StatelessWidget {
     return HoverLift(
       child: Container(
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppTheme.radius),
           boxShadow: AppShadows.card,
         ),
@@ -54,13 +54,13 @@ class ProductCard extends StatelessWidget {
                     children: [
                       product.images.isEmpty
                             ? Container(
-                                decoration: const BoxDecoration(gradient: AppGradients.soft),
-                                child: const Icon(Icons.image_outlined, color: AppColors.muted),
+                                decoration: BoxDecoration(gradient: AppGradients.soft),
+                                child: Icon(Icons.image_outlined, color: AppColors.muted),
                               )
                             : CachedNetworkImage(
                                 imageUrl: CloudinaryService.thumb(product.images.first, width: 500),
                                 fit: BoxFit.cover,
-                                placeholder: (_, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.soft)),
+                                placeholder: (_, _) => Container(decoration: BoxDecoration(gradient: AppGradients.soft)),
                                 errorWidget: (_, _, _) => const Icon(Icons.broken_image_outlined),
                               ),
                       if (soldOut)
@@ -119,7 +119,7 @@ class ProductCard extends StatelessWidget {
                             const SizedBox(height: 4),
                             Row(children: [
                               if (_hasRange)
-                                const Text('From ', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+                                Text('From ', style: TextStyle(color: AppColors.muted, fontSize: 12)),
                               GradientText(
                                 taka(_minPrice),
                                 gradient: AppGradients.pink,
@@ -134,7 +134,7 @@ class ProductCard extends StatelessWidget {
                         height: 34,
                         decoration: BoxDecoration(
                           gradient: soldOut ? null : AppGradients.brand,
-                          color: soldOut ? const Color(0xFFE6DDF0) : null,
+                          color: soldOut ? AppColors.border : null,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(Icons.arrow_forward_rounded, color: Colors.white, size: 18),
@@ -179,7 +179,7 @@ class _SizeRow extends StatelessWidget {
             if (extra > 0)
               Center(
                 child: Text('+$extra',
-                    style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.muted)),
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.muted)),
               ),
           ],
         ),
@@ -193,18 +193,18 @@ class _SizeRow extends StatelessWidget {
         constraints: const BoxConstraints(minWidth: 24),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: available ? AppColors.surfaceTint : const Color(0xFFF4F2F6),
+          color: available ? AppColors.surfaceTint : AppColors.surfaceTint,
           borderRadius: BorderRadius.circular(6),
-          border: Border.all(color: available ? const Color(0xFFD9C7EE) : const Color(0xFFE6E2EA)),
+          border: Border.all(color: available ? AppColors.border : AppColors.border),
         ),
         child: Text(
           size,
           style: TextStyle(
             fontSize: 11,
             fontWeight: FontWeight.w800,
-            color: available ? AppColors.purple : const Color(0xFFB5AEBD),
+            color: available ? AppColors.ink : AppColors.faint,
             decoration: available ? null : TextDecoration.lineThrough,
-            decorationColor: const Color(0xFFB5AEBD),
+            decorationColor: AppColors.faint,
             decorationThickness: 2,
           ),
         ),

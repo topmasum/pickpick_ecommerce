@@ -41,7 +41,7 @@ class AuthScaffold extends StatelessWidget {
                           Container(
                             width: 96,
                             height: 96,
-                            padding: const EdgeInsets.all(6),
+                            padding: EdgeInsets.zero,
                             decoration: BoxDecoration(
                               color: Colors.white,
                               borderRadius: BorderRadius.circular(24),
@@ -49,7 +49,7 @@ class AuthScaffold extends StatelessWidget {
                                 BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 24, offset: const Offset(0, 8)),
                               ],
                             ),
-                            child: Image.asset('assets/images/app_logo.png',
+                            child: Image.asset('assets/images/pickpick.png',
                                 errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.pink, size: 40)),
                           ),
                           const SizedBox(height: 16),
@@ -62,7 +62,7 @@ class AuthScaffold extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(22),
                             decoration: BoxDecoration(
-                              color: Colors.white,
+                              color: AppColors.surface,
                               borderRadius: BorderRadius.circular(28),
                               boxShadow: [
                                 BoxShadow(color: Colors.black.withValues(alpha: 0.18), blurRadius: 30, offset: const Offset(0, 12)),

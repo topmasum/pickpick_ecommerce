@@ -186,7 +186,7 @@ class SectionHeader extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(title,
-                style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
+                style: TextStyle(fontSize: 19, fontWeight: FontWeight.w900, color: AppColors.text)),
           ),
           if (action != null)
             TextButton(
@@ -220,7 +220,7 @@ class SoftCard extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         margin: margin,
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: BorderRadius.circular(AppTheme.radius),
           boxShadow: AppShadows.card,
         ),
@@ -276,7 +276,7 @@ class EmptyState extends StatelessWidget {
               Container(
                 width: 110,
                 height: 110,
-                decoration: const BoxDecoration(gradient: AppGradients.soft, shape: BoxShape.circle),
+                decoration: BoxDecoration(gradient: AppGradients.soft, shape: BoxShape.circle),
                 child: ShaderMask(
                   shaderCallback: (r) => AppGradients.brand.createShader(r),
                   child: Icon(icon, size: 54, color: Colors.white),
@@ -286,7 +286,7 @@ class EmptyState extends StatelessWidget {
               Text(title, textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900)),
               if (message != null) ...[
                 const SizedBox(height: 8),
-                Text(message!, textAlign: TextAlign.center, style: const TextStyle(color: AppColors.muted)),
+                Text(message!, textAlign: TextAlign.center, style: TextStyle(color: AppColors.muted)),
               ],
               if (actionLabel != null) ...[
                 const SizedBox(height: 22),

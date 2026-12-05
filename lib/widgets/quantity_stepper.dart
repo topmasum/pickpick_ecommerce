@@ -23,7 +23,7 @@ class QuantityStepper extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: onTap == null ? null : AppGradients.brand,
-                color: onTap == null ? const Color(0xFFE6DDF0) : null,
+                color: onTap == null ? AppColors.border : null,
               ),
               child: Icon(icon, size: 18, color: Colors.white),
             ),

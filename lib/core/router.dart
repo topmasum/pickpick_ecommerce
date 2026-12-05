@@ -1,11 +1,13 @@
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
+import '../screens/admin/admin_analytics_screen.dart';
 import '../screens/admin/admin_banners_screen.dart';
 import '../screens/admin/admin_categories_screen.dart';
 import '../screens/admin/admin_dashboard_screen.dart';
 import '../screens/admin/admin_order_detail_screen.dart';
 import '../screens/admin/admin_order_scree.dart';
 import '../screens/admin/admin_products_screen.dart';
+import '../screens/admin/admin_reviews_screen.dart';
 import '../screens/admin/admin_shell.dart';
 import '../screens/admin/delivery_settings_screen.dart';
 import '../screens/admin/product_from_screen.dart';
@@ -78,6 +80,8 @@ GoRouter buildRouter(AuthProvider auth) => GoRouter(
             GoRoute(path: '/admin/categories', builder: (_, _) => const AdminCategoriesScreen()),
             GoRoute(path: '/admin/banners', builder: (_, _) => const AdminBannersScreen()),
             GoRoute(path: '/admin/orders', builder: (_, _) => const AdminOrdersScreen()),
+            GoRoute(path: '/admin/reviews', builder: (_, _) => const AdminReviewsScreen()),
+            GoRoute(path: '/admin/analytics', builder: (_, _) => const AdminAnalyticsScreen()),
             GoRoute(
               path: '/admin/orders/:id',
               builder: (_, s) => AdminOrderDetailScreen(orderId: s.pathParameters['id']!),

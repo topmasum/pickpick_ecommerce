@@ -36,18 +36,22 @@ class CategoryTile extends StatelessWidget {
                 boxShadow: selected ? AppShadows.glow : null,
               ),
               child: Container(
-                decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                decoration: BoxDecoration(color: AppColors.surface, shape: BoxShape.circle),
                 padding: const EdgeInsets.all(2),
                 child: ClipOval(
                   child: (c != null && c.image.isNotEmpty)
                       ? CachedNetworkImage(imageUrl: CloudinaryService.thumb(c.image, width: 200), fit: BoxFit.cover)
                       : Container(
-                          decoration: const BoxDecoration(gradient: AppGradients.soft),
+                          decoration: BoxDecoration(gradient: AppGradients.soft),
                           alignment: Alignment.center,
                           child: c == null
-                              ? const Icon(Icons.grid_view_rounded, color: AppColors.purple)
+                              ? Icon(Icons.grid_view_rounded, color: AppColors.ink)
                               : GradientText(
                                   name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+                                  // brighter letters on dark cards, brand purple on light
+                                  gradient: AppColors.isDark
+                                      ? const LinearGradient(colors: [Color(0xFFE4D4FF), AppColors.pinkLight])
+                                      : AppGradients.brand,
                                   style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
                                 ),
                         ),

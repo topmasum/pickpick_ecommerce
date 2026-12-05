@@ -56,6 +56,7 @@ class OrderService {
     final ref = await _db.collection('orders').add({
       'userId': user.uid,
       'items': checked.map((i) => i.toMap()).toList(),
+      'productIds': checked.map((i) => i.productId).toSet().toList(), // used by review rules
       'shipping': shipping.toMap(),
       'deliveryZone': deliveryZone,
       'deliveryCharge': deliveryCharge,

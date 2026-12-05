@@ -246,7 +246,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
           Text('Quick add sizes', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
         ]),
         const SizedBox(height: 4),
-        const Text('Pick sizes, type one color and stock, tap Add. Repeat for each color.',
+        Text('Pick sizes, type one color and stock, tap Add. Repeat for each color.',
             style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
         const SizedBox(height: 12),
         SegmentedButton<_SizeKind>(
@@ -284,7 +284,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                 selected: _qaSizes.contains(size),
                 showCheckmark: false,
                 selectedColor: AppColors.purple,
-                labelStyle: TextStyle(color: _qaSizes.contains(size) ? Colors.white : AppColors.purple),
+                labelStyle: TextStyle(color: _qaSizes.contains(size) ? Colors.white : AppColors.ink),
                 onSelected: (on) => setState(() => on ? _qaSizes.add(size) : _qaSizes.remove(size)),
               ),
           ]),
@@ -527,7 +527,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                                 padding: const EdgeInsets.only(bottom: 10),
                                 child: Text('${_variants.where((v) => !_isBlank(v)).length} variant(s) · '
                                     'total stock ${_variants.fold<int>(0, (t, v) => t + (int.tryParse(v.stock.text) ?? 0))}',
-                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.purple)),
+                                    style: TextStyle(fontWeight: FontWeight.w800, color: AppColors.ink)),
                               ),
                             for (var i = 0; i < _variants.length; i++)
                               _VariantRow(
@@ -584,7 +584,7 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-        color: Colors.white,
+        color: AppColors.surface,
         margin: const EdgeInsets.only(bottom: 16),
         child: Padding(
           padding: const EdgeInsets.all(16),

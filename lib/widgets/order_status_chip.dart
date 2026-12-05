@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../core/theme.dart';
 import '../models/order.dart';
 
 /// Colored label for an order status. Used by customer and admin screens.
@@ -7,20 +8,23 @@ class OrderStatusChip extends StatelessWidget {
   const OrderStatusChip(this.status, {super.key});
 
   static String label(OrderStatus s) => switch (s) {
-    OrderStatus.pending => 'Pending',
-    OrderStatus.confirmed => 'Confirmed',
-    OrderStatus.shipped => 'Shipped',
-    OrderStatus.delivered => 'Delivered',
-    OrderStatus.cancelled => 'Cancelled',
-  };
+        OrderStatus.pending => 'Pending',
+        OrderStatus.confirmed => 'Confirmed',
+        OrderStatus.shipped => 'Shipped',
+        OrderStatus.delivered => 'Delivered',
+        OrderStatus.cancelled => 'Cancelled',
+      };
 
-  static Color color(OrderStatus s) => switch (s) {
-    OrderStatus.pending => Colors.orange.shade800,
-    OrderStatus.confirmed => Colors.blue.shade700,
-    OrderStatus.shipped => Colors.purple.shade600,
-    OrderStatus.delivered => Colors.green.shade700,
-    OrderStatus.cancelled => Colors.grey.shade600,
-  };
+  static Color color(OrderStatus s) {
+    final dark = AppColors.isDark; // lighter shades so they stay readable on dark cards
+    return switch (s) {
+      OrderStatus.pending => dark ? Colors.orange.shade300 : Colors.orange.shade800,
+      OrderStatus.confirmed => dark ? Colors.blue.shade300 : Colors.blue.shade700,
+      OrderStatus.shipped => dark ? Colors.purple.shade200 : Colors.purple.shade600,
+      OrderStatus.delivered => dark ? Colors.green.shade300 : Colors.green.shade700,
+      OrderStatus.cancelled => dark ? Colors.grey.shade400 : Colors.grey.shade600,
+    };
+  }
 
   @override
   Widget build(BuildContext context) {

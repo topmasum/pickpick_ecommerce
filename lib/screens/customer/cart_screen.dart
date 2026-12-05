@@ -53,7 +53,7 @@ class CartScreen extends StatelessWidget {
   Widget _list(BuildContext context, CartProvider cart) => ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Text('${cart.count} item(s)', style: const TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
+          Text('${cart.count} item(s)', style: TextStyle(color: AppColors.muted, fontWeight: FontWeight.w600)),
           const SizedBox(height: 10),
           for (var i = 0; i < cart.items.length; i++)
             FadeSlideIn(
@@ -62,7 +62,7 @@ class CartScreen extends StatelessWidget {
             ),
           const SizedBox(height: 4),
           Row(children: [
-            const Icon(Icons.swipe_left_rounded, size: 16, color: AppColors.muted),
+            Icon(Icons.swipe_left_rounded, size: 16, color: AppColors.muted),
             const SizedBox(width: 6),
             Text('Swipe an item left to remove it', style: TextStyle(color: AppColors.muted.withValues(alpha: 0.8), fontSize: 12)),
           ]),
@@ -78,7 +78,7 @@ class CartScreen extends StatelessWidget {
             Text(taka(cart.subtotal), style: const TextStyle(fontWeight: FontWeight.w800)),
           ]),
           const SizedBox(height: 6),
-          const Text('Delivery charge is added at checkout', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+          Text('Delivery charge is added at checkout', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
           const SizedBox(height: 20),
           GradientButton(
             label: 'Checkout',
@@ -124,7 +124,7 @@ class _CartTile extends StatelessWidget {
                 width: 92,
                 height: 92,
                 child: item.image.isEmpty
-                    ? Container(decoration: const BoxDecoration(gradient: AppGradients.soft))
+                    ? Container(decoration: BoxDecoration(gradient: AppGradients.soft))
                     : CachedNetworkImage(imageUrl: CloudinaryService.thumb(item.image, width: 250), fit: BoxFit.cover),
               ),
             ),
@@ -140,7 +140,7 @@ class _CartTile extends StatelessWidget {
                 InkWell(
                   onTap: () => context.read<CartProvider>().remove(item.key),
                   borderRadius: BorderRadius.circular(20),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(4),
                     child: Icon(Icons.close_rounded, size: 18, color: AppColors.muted),
                   ),
@@ -184,7 +184,7 @@ class _Tag extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
         decoration: BoxDecoration(color: AppColors.surfaceTint, borderRadius: BorderRadius.circular(8)),
-        child: Text(text, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.violet)),
+        child: Text(text, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.inkSoft)),
       );
 }
 
@@ -197,13 +197,13 @@ class _CheckoutBar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.fromLTRB(20, 14, 20, 14 + MediaQuery.paddingOf(context).bottom),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [BoxShadow(color: AppColors.purple.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, -4))],
         ),
         child: Row(children: [
           Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Subtotal', style: TextStyle(color: AppColors.muted, fontSize: 12)),
+            Text('Subtotal', style: TextStyle(color: AppColors.muted, fontSize: 12)),
             GradientText(taka(subtotal), style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 20)),
           ]),
           const SizedBox(width: 16),

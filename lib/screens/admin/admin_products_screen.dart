@@ -1,6 +1,7 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/category.dart';
 import '../../models/product.dart';
@@ -108,7 +109,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                           Text(
                             '${catNames[p.categoryId] ?? 'No category'} · $priceText\n'
                             'Stock ${p.totalStock} · ${p.variants.length} variant(s)',
-                            style: const TextStyle(color: Color(0xFF7A6C8C), fontSize: 12.5),
+                            style: TextStyle(color: AppColors.muted, fontSize: 12.5),
                           ),
                         ]);
                         final actions = Row(mainAxisSize: MainAxisSize.min, children: [
@@ -132,7 +133,7 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         ]);
                         final phone = MediaQuery.sizeOf(context).width < 600;
                         return Card(
-                          color: Colors.white,
+                          color: AppColors.surface,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: () => context.go('/admin/products/${p.id}/edit'),

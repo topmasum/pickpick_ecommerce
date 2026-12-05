@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../core/theme.dart';
 import '../../models/order.dart';
+import '../../providers/theme_provider.dart';
 import '../../services/auth_service.dart';
 import '../../services/order_services.dart';
 
@@ -59,7 +60,9 @@ class _AdminShellState extends State<AdminShell> {
 
   static const _items = [
     _NavItem('Dashboard', Icons.dashboard_outlined, '/admin'),
+    _NavItem('Analytics', Icons.insights_outlined, '/admin/analytics'),
     _NavItem('Orders', Icons.receipt_long_outlined, '/admin/orders'),
+    _NavItem('Reviews', Icons.reviews_outlined, '/admin/reviews'),
     _NavItem('Products', Icons.inventory_2_outlined, '/admin/products'),
     _NavItem('Categories', Icons.category_outlined, '/admin/categories'),
     _NavItem('Banners', Icons.view_carousel_outlined, '/admin/banners'),
@@ -162,7 +165,7 @@ class _Menu extends StatelessWidget {
                           fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
                         )),
                   ),
-                  if (trailing != null) trailing,
+                  ?trailing,
                 ]),
               ),
             ),
@@ -181,9 +184,9 @@ class _Menu extends StatelessWidget {
                 Container(
                   width: 46,
                   height: 46,
-                  padding: const EdgeInsets.all(3),
+                  padding: EdgeInsets.zero,
                   decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                  child: Image.asset('assets/images/app_logo.png',
+                  child: Image.asset('assets/images/pickpick.png',
                       fit: BoxFit.contain,
                       errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.purple)),
                 ),
@@ -204,6 +207,15 @@ class _Menu extends StatelessWidget {
               ),
             const Spacer(),
             const Divider(color: Colors.white24, indent: 16, endIndent: 16),
+            Builder(builder: (context) {
+              final theme = context.watch<ThemeProvider>();
+              return tile(
+                icon: ThemeProvider.icon(theme.mode),
+                label: 'Theme: ${ThemeProvider.label(theme.mode)}',
+                selected: false,
+                onTap: theme.cycle, // System -> Light -> Dark
+              );
+            }),
             tile(icon: Icons.storefront_outlined, label: 'View shop', selected: false, onTap: () => _go(context, '/')),
             tile(
               icon: Icons.logout_rounded,

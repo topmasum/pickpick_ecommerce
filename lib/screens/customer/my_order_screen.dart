@@ -97,7 +97,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                       Text('Order #${o.id.substring(0, 8).toUpperCase()}',
                                           style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
                                       Text(shortDate(o.createdAt),
-                                          style: const TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                                          style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
                                     ]),
                                   ),
                                   OrderStatusChip(o.status),
@@ -112,7 +112,7 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                   ),
                                 const Divider(height: 22),
                                 Row(children: [
-                                  const Text('Total (COD)  ', style: TextStyle(color: AppColors.muted)),
+                                  Text('Total (COD)  ', style: TextStyle(color: AppColors.muted)),
                                   GradientText(taka(o.total),
                                       gradient: AppGradients.pink,
                                       style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 18)),

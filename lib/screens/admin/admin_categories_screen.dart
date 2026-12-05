@@ -162,7 +162,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                                 children: [
                                   for (final c in cats)
                                     Card(
-                                      color: Colors.white,
+                                      color: AppColors.surface,
                                       child: ListTile(
                                         leading: CircleAvatar(
                                           radius: 24,
@@ -172,7 +172,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                                               : CachedNetworkImageProvider(CloudinaryService.thumb(c.image, width: 150)),
                                           child: c.image.isEmpty
                                               ? Text('${c.sortOrder}',
-                                                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.purple))
+                                                  style: TextStyle(fontWeight: FontWeight.w900, color: AppColors.ink))
                                               : null,
                                         ),
                                         subtitle: Text(

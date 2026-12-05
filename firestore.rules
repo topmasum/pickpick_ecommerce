@@ -3,6 +3,13 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
     function signedIn() { return request.auth != null; }
+    // Order belongs to the user, is delivered, and (for newer orders) contains the product
+    function boughtAndDelivered(orderId, productId) {
+      let o = get(/databases/$(database)/documents/orders/$(orderId)).data;
+      return o.userId == request.auth.uid
+        && o.status == 'delivered'
+        && (!('productIds' in o) || productId in o.productIds);
+    }
     function isAdmin() {
       return signedIn()
         && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin';
@@ -20,6 +27,27 @@ service cloud.firestore {
     match /products/{id} {
       allow read: if resource.data.isActive == true || isAdmin();
       allow write: if isAdmin();
+
+      // Reviews: anyone can read. A customer can write ONE review (doc id = their uid)
+      // only if they point to their own DELIVERED order that contains this product.
+      match /reviews/{uid} {
+        allow read: if true;
+        allow create, update: if signedIn() && request.auth.uid == uid
+          && request.resource.data.userId == uid
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1 && request.resource.data.rating <= 5
+          && request.resource.data.comment is string
+          && request.resource.data.comment.size() <= 500
+          && request.resource.data.userName is string
+          && request.resource.data.userName.size() <= 60
+          && boughtAndDelivered(request.resource.data.orderId, id);
+        allow delete: if (signedIn() && request.auth.uid == uid) || isAdmin();
+      }
+    }
+    // Needed for the admin Reviews page, which lists the reviews of ALL products at once
+    // (a "collection group" query). Reviews are public anyway.
+    match /{path=**}/reviews/{uid} {
+      allow read: if true;
     }
     match /settings/{id} {
       allow read: if true;

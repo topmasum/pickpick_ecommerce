@@ -19,11 +19,11 @@ class OrderProgress extends StatelessWidget {
     if (status == OrderStatus.cancelled) {
       return Container(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-        decoration: BoxDecoration(color: Colors.red.shade50, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(color: AppColors.dangerBg, borderRadius: BorderRadius.circular(12)),
         child: Row(children: [
-          Icon(Icons.cancel_rounded, color: Colors.red.shade600, size: 20),
+          Icon(Icons.cancel_rounded, color: AppColors.dangerText, size: 20),
           const SizedBox(width: 8),
-          Text('This order was cancelled', style: TextStyle(color: Colors.red.shade700, fontWeight: FontWeight.w700)),
+          Text('This order was cancelled', style: TextStyle(color: AppColors.dangerText, fontWeight: FontWeight.w700)),
         ]),
       );
     }
@@ -38,16 +38,16 @@ class OrderProgress extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: i <= current ? AppGradients.brand : null,
-              color: i <= current ? null : const Color(0xFFEDE6F4),
+              color: i <= current ? null : AppColors.border,
             ),
-            child: Icon(_steps[i].$3, size: 16, color: i <= current ? Colors.white : const Color(0xFFB9A9CC)),
+            child: Icon(_steps[i].$3, size: 16, color: i <= current ? Colors.white : AppColors.faint),
           ),
           const SizedBox(height: 4),
           Text(_steps[i].$2,
               style: TextStyle(
                 fontSize: 10.5,
                 fontWeight: FontWeight.w700,
-                color: i <= current ? AppColors.purple : AppColors.muted,
+                color: i <= current ? AppColors.ink : AppColors.muted,
               )),
         ]),
         if (i < _steps.length - 1)
@@ -57,7 +57,7 @@ class OrderProgress extends StatelessWidget {
               margin: const EdgeInsets.only(bottom: 16, left: 2, right: 2),
               decoration: BoxDecoration(
                 gradient: i < current ? AppGradients.brand : null,
-                color: i < current ? null : const Color(0xFFEDE6F4),
+                color: i < current ? null : AppColors.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),

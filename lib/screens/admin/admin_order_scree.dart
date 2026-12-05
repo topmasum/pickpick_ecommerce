@@ -31,10 +31,10 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
           final orders = all
               .where((o) => _filter == null || o.status == _filter)
               .where((o) =>
-          _search.isEmpty ||
-              o.id.toLowerCase().startsWith(_search) ||
-              o.shipping.phone.contains(_search) ||
-              o.shipping.name.toLowerCase().contains(_search))
+                  _search.isEmpty ||
+                  o.id.toLowerCase().startsWith(_search) ||
+                  o.shipping.phone.contains(_search) ||
+                  o.shipping.name.toLowerCase().contains(_search))
               .toList();
 
           return Column(
@@ -60,7 +60,7 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                     _chip('All (${count(null)})', _filter == null, () => setState(() => _filter = null)),
                     for (final s in OrderStatus.values)
                       _chip('${OrderStatusChip.label(s)} (${count(s)})', _filter == s,
-                              () => setState(() => _filter = s)),
+                          () => setState(() => _filter = s)),
                   ],
                 ),
               ),
@@ -68,15 +68,15 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
                 child: snap.hasError
                     ? Center(child: Text('Error: ${snap.error}'))
                     : !snap.hasData
-                    ? const Center(child: CircularProgressIndicator())
-                    : orders.isEmpty
-                    ? const Center(child: Text('No orders here.'))
-                    : ListView.separated(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
-                  itemCount: orders.length,
-                  separatorBuilder: (_, _) => const SizedBox(height: 8),
-                  itemBuilder: (context, i) => _OrderTile(order: orders[i]),
-                ),
+                        ? const Center(child: CircularProgressIndicator())
+                        : orders.isEmpty
+                            ? const Center(child: Text('No orders here.'))
+                            : ListView.separated(
+                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 40),
+                                itemCount: orders.length,
+                                separatorBuilder: (_, _) => const SizedBox(height: 8),
+                                itemBuilder: (context, i) => _OrderTile(order: orders[i]),
+                              ),
               ),
             ],
           );
@@ -86,16 +86,16 @@ class _AdminOrdersScreenState extends State<AdminOrdersScreen> {
   }
 
   Widget _chip(String label, bool selected, VoidCallback onTap) => Padding(
-    padding: const EdgeInsets.only(right: 8),
-    child: ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      showCheckmark: false,
-      selectedColor: AppColors.purple,
-      labelStyle: TextStyle(color: selected ? Colors.white : AppColors.purple),
-      onSelected: (_) => onTap(),
-    ),
-  );
+        padding: const EdgeInsets.only(right: 8),
+        child: ChoiceChip(
+          label: Text(label),
+          selected: selected,
+          showCheckmark: false,
+          selectedColor: AppColors.purple,
+          labelStyle: TextStyle(color: selected ? Colors.white : AppColors.ink),
+          onSelected: (_) => onTap(),
+        ),
+      );
 }
 
 class _OrderTile extends StatelessWidget {
@@ -106,7 +106,7 @@ class _OrderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final itemCount = order.items.fold<int>(0, (s, i) => s + i.qty);
     return Card(
-      color: Colors.white,
+      color: AppColors.surface,
       child: InkWell(
         borderRadius: BorderRadius.circular(12),
         onTap: () => context.go('/admin/orders/${order.id}'),
@@ -136,7 +136,7 @@ class _OrderTile extends StatelessWidget {
                     Text('${order.shipping.name} · ${order.shipping.phone}'),
                     Text(
                       '${shortDate(order.createdAt)} · $itemCount item(s) · '
-                          '${order.deliveryZone == 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}',
+                      '${order.deliveryZone == 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                   ],

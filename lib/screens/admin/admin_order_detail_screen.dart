@@ -132,101 +132,103 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
   }
 
   Widget _card(String title, List<Widget> children) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 14),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-        const SizedBox(height: 10),
-        ...children,
-      ]),
-    ),
-  );
-
-  Widget _customerCard(ShopOrder o) => _card('Customer', [
-    Text(o.shipping.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-    Row(children: [
-      SelectableText(o.shipping.phone),
-      IconButton(
-        tooltip: 'Copy phone',
-        icon: const Icon(Icons.copy, size: 18),
-        onPressed: () {
-          Clipboard.setData(ClipboardData(text: o.shipping.phone));
-          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Phone copied')));
-        },
-      ),
-    ]),
-    SelectableText('${o.shipping.address}, ${o.shipping.city}'),
-    const SizedBox(height: 6),
-    Text(o.deliveryZone == 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka',
-        style: const TextStyle(color: AppColors.purple, fontWeight: FontWeight.w600)),
-  ]);
-
-  Widget _itemsCard(ShopOrder o) => _card('Items', [
-    for (final i in o.items)
-      Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: Row(children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: SizedBox(
-              width: 52,
-              height: 52,
-              child: i.image.isEmpty
-                  ? const Icon(Icons.image_outlined)
-                  : CachedNetworkImage(imageUrl: CloudinaryService.thumb(i.image, width: 150), fit: BoxFit.cover),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(i.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text('Size ${i.size} · ${i.color} · ${taka(i.price)} × ${i.qty}',
-                  style: Theme.of(context).textTheme.bodySmall),
-            ]),
-          ),
-          Text(taka(i.lineTotal)),
-        ]),
-      ),
-    const Divider(),
-    _row('Subtotal', taka(o.subtotal)),
-    _row('Delivery', taka(o.deliveryCharge)),
-    _row('Total to collect', taka(o.total), bold: true),
-  ]);
-
-  Widget _priceCheckCard() => FutureBuilder<List<String>>(
-    future: _priceCheck,
-    builder: (context, snap) {
-      if (!snap.hasData) {
-        return const Padding(
-          padding: EdgeInsets.only(bottom: 14),
-          child: LinearProgressIndicator(),
-        );
-      }
-      final problems = snap.data!;
-      final ok = problems.isEmpty;
-      return Card(
-        color: ok ? Colors.green.shade50 : Colors.orange.shade50,
+        color: AppColors.surface,
         margin: const EdgeInsets.only(bottom: 14),
         child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Icon(ok ? Icons.verified_outlined : Icons.warning_amber_rounded,
-                color: ok ? Colors.green.shade700 : Colors.orange.shade800),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                Text(ok ? 'Prices match the current catalog' : 'Check before confirming',
-                    style: const TextStyle(fontWeight: FontWeight.bold)),
-                for (final p in problems) Text('• $p'),
-              ]),
-            ),
+          padding: const EdgeInsets.all(16),
+          child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+            Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+            const SizedBox(height: 10),
+            ...children,
           ]),
         ),
       );
-    },
-  );
+
+  Widget _customerCard(ShopOrder o) => _card('Customer', [
+        Text(o.shipping.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+        Row(children: [
+          SelectableText(o.shipping.phone),
+          IconButton(
+            tooltip: 'Copy phone',
+            icon: const Icon(Icons.copy, size: 18),
+            onPressed: () {
+              Clipboard.setData(ClipboardData(text: o.shipping.phone));
+              ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Phone copied')));
+            },
+          ),
+        ]),
+        SelectableText('${o.shipping.address}, ${o.shipping.city}'),
+        const SizedBox(height: 6),
+        Text(o.deliveryZone == 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka',
+            style: TextStyle(color: AppColors.ink, fontWeight: FontWeight.w600)),
+      ]);
+
+  Widget _itemsCard(ShopOrder o) => _card('Items', [
+        for (final i in o.items)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 10),
+            child: Row(children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: SizedBox(
+                  width: 52,
+                  height: 52,
+                  child: i.image.isEmpty
+                      ? const Icon(Icons.image_outlined)
+                      : CachedNetworkImage(imageUrl: CloudinaryService.thumb(i.image, width: 150), fit: BoxFit.cover),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(i.name, style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text('Size ${i.size} · ${i.color} · ${taka(i.price)} × ${i.qty}',
+                      style: Theme.of(context).textTheme.bodySmall),
+                ]),
+              ),
+              Text(taka(i.lineTotal)),
+            ]),
+          ),
+        const Divider(),
+        _row('Subtotal', taka(o.subtotal)),
+        _row('Delivery', taka(o.deliveryCharge)),
+        _row('Total to collect', taka(o.total), bold: true),
+      ]);
+
+  Widget _priceCheckCard() => FutureBuilder<List<String>>(
+        future: _priceCheck,
+        builder: (context, snap) {
+          if (!snap.hasData) {
+            return const Padding(
+              padding: EdgeInsets.only(bottom: 14),
+              child: LinearProgressIndicator(),
+            );
+          }
+          final problems = snap.data!;
+          final ok = problems.isEmpty;
+          return Card(
+            color: ok ? AppColors.successBg : AppColors.warningBg,
+            margin: const EdgeInsets.only(bottom: 14),
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                Icon(ok ? Icons.verified_outlined : Icons.warning_amber_rounded,
+                    color: ok
+                        ? (AppColors.isDark ? Colors.green.shade300 : Colors.green.shade700)
+                        : (AppColors.isDark ? Colors.orange.shade300 : Colors.orange.shade800)),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(ok ? 'Prices match the current catalog' : 'Check before confirming',
+                        style: const TextStyle(fontWeight: FontWeight.bold)),
+                    for (final p in problems) Text('• $p'),
+                  ]),
+                ),
+              ]),
+            ),
+          );
+        },
+      );
 
   Widget _actions(ShopOrder o) {
     final buttons = <Widget>[];
@@ -236,10 +238,10 @@ class _AdminOrderDetailScreenState extends State<AdminOrderDetailScreen> {
           onPressed: _busy
               ? null
               : () async {
-            final ok = await _confirmDialog('Confirm order?',
-                'Call the customer first. Confirming reduces stock for these items.', 'Confirm');
-            if (ok) await _run(() => _service.confirmOrder(o.id), 'Order confirmed, stock updated');
-          },
+                  final ok = await _confirmDialog('Confirm order?',
+                      'Call the customer first. Confirming reduces stock for these items.', 'Confirm');
+                  if (ok) await _run(() => _service.confirmOrder(o.id), 'Order confirmed, stock updated');
+                },
           icon: const Icon(Icons.check),
           label: const Text('Confirm order'),
         ));

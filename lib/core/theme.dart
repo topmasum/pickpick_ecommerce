@@ -1,16 +1,53 @@
 import 'package:flutter/material.dart';
 
-/// Brand colors sampled from the Pick Pick logo
+/// Brand colors sampled from the Pick Pick logo.
+/// The `static const` ones are the same in light and dark mode; the getters
+/// below switch with the theme (app.dart sets [isDark] before building).
 class AppColors {
-  static const purple = Color(0xFF361A59); // main brand / text "Pick"
+  /// true while the app shows the dark theme
+  static bool isDark = false;
+
+  static const purple = Color(0xFF361A59); // main brand / filled buttons
   static const purpleDark = Color(0xFF23073E); // bag shadow
   static const violet = Color(0xFF7B2C8F); // mid tone for gradients
   static const pink = Color(0xFFEE348E); // handle / second "Pick"
   static const pinkLight = Color(0xFFFF7AB6);
-  static const background = Color(0xFFF7F3FB); // very light lavender
-  static const surfaceTint = Color(0xFFF1E9FA);
-  static const text = Color(0xFF1E1230);
-  static const muted = Color(0xFF7A6C8C);
+
+  // ----- these change with light / dark mode -----
+  /// Page background
+  static Color get background => isDark ? const Color(0xFF120B1C) : const Color(0xFFF7F3FB);
+
+  /// Cards, sheets, bars, input fields
+  static Color get surface => isDark ? const Color(0xFF1E1530) : Colors.white;
+
+  /// Light purple tint for chips, placeholders, tags
+  static Color get surfaceTint => isDark ? const Color(0xFF2B2042) : const Color(0xFFF1E9FA);
+
+  /// Lines, outlines, disabled fills
+  static Color get border => isDark ? const Color(0xFF3A2D55) : const Color(0xFFE6DDF0);
+
+  /// Main text
+  static Color get text => isDark ? const Color(0xFFF3EEF9) : const Color(0xFF1E1230);
+
+  /// Secondary text
+  static Color get muted => isDark ? const Color(0xFFB4A8C8) : const Color(0xFF7A6C8C);
+
+  /// Disabled / sold-out text
+  static Color get faint => isDark ? const Color(0xFF6F6385) : const Color(0xFFB5AEBD);
+
+  /// Purple used as TEXT or ICON color (dark purple is unreadable on a dark page)
+  static Color get ink => isDark ? const Color(0xFFD6C2F5) : purple;
+
+  /// Violet used as TEXT or ICON color
+  static Color get inkSoft => isDark ? const Color(0xFFE1A9F2) : violet;
+
+  /// Error box background / text
+  static Color get dangerBg => isDark ? const Color(0xFF3A1622) : const Color(0xFFFFEBEE);
+  static Color get dangerText => isDark ? const Color(0xFFFF9EAE) : const Color(0xFFC62828);
+
+  /// Success / warning box backgrounds
+  static Color get successBg => isDark ? const Color(0xFF13321F) : const Color(0xFFE8F5E9);
+  static Color get warningBg => isDark ? const Color(0xFF3A2A10) : const Color(0xFFFFF3E0);
 }
 
 /// Bold & colorful gradients used across the app
@@ -30,11 +67,14 @@ class AppGradients {
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
   );
-  static const soft = LinearGradient(
-    colors: [Color(0xFFF3EAFF), Color(0xFFFFEAF4)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
+  /// Very light purple-pink wash (dark mode: deep purple wash)
+  static LinearGradient get soft => LinearGradient(
+        colors: AppColors.isDark
+            ? const [Color(0xFF2A1D42), Color(0xFF34183A)]
+            : const [Color(0xFFF3EAFF), Color(0xFFFFEAF4)],
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+      );
 
   /// Dark fade at the bottom of photos so white text stays readable
   static const photoShade = LinearGradient(
@@ -47,7 +87,7 @@ class AppGradients {
 class AppShadows {
   static List<BoxShadow> get card => [
         BoxShadow(
-          color: AppColors.purple.withValues(alpha: 0.08),
+          color: AppColors.isDark ? Colors.black.withValues(alpha: 0.35) : AppColors.purple.withValues(alpha: 0.08),
           blurRadius: 18,
           offset: const Offset(0, 8),
         ),
@@ -64,44 +104,57 @@ class AppShadows {
 class AppTheme {
   static const radius = 20.0;
 
-  static ThemeData get light {
+  /// Bundled in assets/fonts (see pubspec.yaml), so it works offline with every weight
+  static const font = 'Poppins';
+
+  static ThemeData get light => build(false);
+  static ThemeData get dark => build(true);
+
+  static ThemeData build(bool dark) {
+    AppColors.isDark = dark;
     final scheme = ColorScheme.fromSeed(
       seedColor: AppColors.purple,
-      primary: AppColors.purple,
-      onPrimary: Colors.white,
+      brightness: dark ? Brightness.dark : Brightness.light,
+      primary: dark ? const Color(0xFFB99AF0) : AppColors.purple,
+      onPrimary: dark ? AppColors.purpleDark : Colors.white,
       secondary: AppColors.pink,
       onSecondary: Colors.white,
       tertiary: AppColors.violet,
-      surface: Colors.white,
+      surface: AppColors.surface,
+      onSurface: AppColors.text,
     );
-    final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+    final base = ThemeData(useMaterial3: true, colorScheme: scheme, fontFamily: font);
     return base.copyWith(
       scaffoldBackgroundColor: AppColors.background,
+      canvasColor: AppColors.background,
       textTheme: base.textTheme.apply(bodyColor: AppColors.text, displayColor: AppColors.text),
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.white,
-        foregroundColor: AppColors.purple,
+      appBarTheme: AppBarTheme(
+        backgroundColor: AppColors.surface,
+        foregroundColor: AppColors.ink,
         surfaceTintColor: Colors.transparent,
         centerTitle: false,
         elevation: 0,
-        titleTextStyle: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.purple),
+        titleTextStyle: TextStyle(fontFamily: font, fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.ink),
       ),
       cardTheme: CardThemeData(
-        color: Colors.white,
+        color: AppColors.surface,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(radius)),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: Colors.white,
+        fillColor: AppColors.surface,
+        labelStyle: TextStyle(color: AppColors.muted),
+        hintStyle: TextStyle(color: AppColors.faint),
+        prefixIconColor: AppColors.muted,
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE6DDF0)),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: Color(0xFFE6DDF0)),
+          borderSide: BorderSide(color: AppColors.border),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -111,32 +164,32 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          backgroundColor: AppColors.purple,
+          backgroundColor: dark ? AppColors.violet : AppColors.purple,
           foregroundColor: Colors.white,
           minimumSize: const Size.fromHeight(50),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 15),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: AppColors.purple,
-          side: const BorderSide(color: AppColors.purple, width: 1.5),
+          foregroundColor: AppColors.ink,
+          side: BorderSide(color: AppColors.ink, width: 1.5),
           minimumSize: const Size.fromHeight(50),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+          textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w600, fontSize: 15),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         ),
       ),
       textButtonTheme: TextButtonThemeData(
         style: TextButton.styleFrom(
-          foregroundColor: AppColors.pink,
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          foregroundColor: dark ? AppColors.pinkLight : AppColors.pink,
+          textStyle: const TextStyle(fontFamily: font, fontWeight: FontWeight.w600),
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
         shape: const StadiumBorder(),
-        side: const BorderSide(color: Color(0xFFE6DDF0)),
-        backgroundColor: Colors.white,
+        side: BorderSide(color: AppColors.border),
+        backgroundColor: AppColors.surface,
       ),
       floatingActionButtonTheme: const FloatingActionButtonThemeData(
         backgroundColor: AppColors.pink,
@@ -145,14 +198,18 @@ class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.purpleDark,
+        backgroundColor: dark ? const Color(0xFF2E2346) : AppColors.purpleDark,
+        contentTextStyle: const TextStyle(fontFamily: font, color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       dialogTheme: DialogThemeData(
+        backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
+      bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.surface),
+      drawerTheme: DrawerThemeData(backgroundColor: AppColors.surface),
       badgeTheme: const BadgeThemeData(backgroundColor: AppColors.pink),
-      dividerTheme: const DividerThemeData(color: Color(0xFFEDE6F4)),
+      dividerTheme: DividerThemeData(color: AppColors.border),
     );
   }
 }

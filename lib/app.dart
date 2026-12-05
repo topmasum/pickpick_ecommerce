@@ -5,6 +5,7 @@ import 'core/constants.dart';
 import 'core/router.dart';
 import 'core/theme.dart';
 import 'providers/auth_provider.dart';
+import 'providers/theme_provider.dart';
 
 class ShopApp extends StatefulWidget {
   const ShopApp({super.key});
@@ -13,20 +14,56 @@ class ShopApp extends StatefulWidget {
   State<ShopApp> createState() => _ShopAppState();
 }
 
-class _ShopAppState extends State<ShopApp> {
+class _ShopAppState extends State<ShopApp> with WidgetsBindingObserver {
   late final GoRouter _router;
+  bool? _lastDark;
 
   @override
   void initState() {
     super.initState();
     _router = buildRouter(context.read<AuthProvider>()); // create once
+    WidgetsBinding.instance.addObserver(this);
   }
 
   @override
-  Widget build(BuildContext context) => MaterialApp.router(
-    title: AppInfo.name,
-    debugShowCheckedModeBanner: false,
-    theme: AppTheme.light,
-    routerConfig: _router,
-  );
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Phone switched between light and dark (matters when the setting is "System")
+  @override
+  void didChangePlatformBrightness() => setState(() {});
+
+  /// Many widgets read AppColors directly instead of Theme.of(context), so after a
+  /// light/dark switch every widget is asked to rebuild once with the new colors.
+  void _rebuildEverything() {
+    void mark(Element e) {
+      e.markNeedsBuild();
+      e.visitChildren(mark);
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) (context as Element).visitChildren(mark);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final mode = context.watch<ThemeProvider>().mode;
+    final systemDark = WidgetsBinding.instance.platformDispatcher.platformBrightness == Brightness.dark;
+    final dark = mode == ThemeMode.dark || (mode == ThemeMode.system && systemDark);
+
+    AppColors.isDark = dark; // must be set before anything below builds
+    if (_lastDark != null && _lastDark != dark) _rebuildEverything();
+    _lastDark = dark;
+
+    return MaterialApp.router(
+      title: AppInfo.name,
+      debugShowCheckedModeBanner: false,
+      theme: AppTheme.build(dark),
+      themeAnimationDuration: Duration.zero, // colors from AppColors can't animate, so switch instantly
+      routerConfig: _router,
+    );
+  }
 }

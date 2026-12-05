@@ -14,6 +14,7 @@ import '../../services/category_service.dart';
 import '../../services/cloudinary_services.dart';
 import '../../services/product_service.dart';
 import '../../widgets/quantity_stepper.dart';
+import '../../widgets/review_section.dart';
 import '../../widgets/shop_app_bar.dart';
 import '../../widgets/ui_kit.dart';
 
@@ -30,6 +31,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   // categoryId -> show all sizes (shoes) or only in-stock sizes (clothing)
   Map<String, bool> _showAll = const {};
   StreamSubscription<List<Category>>? _catSub;
+  final _reviewsKey = GlobalKey(); // tap the stars under the name -> scroll to reviews
 
   @override
   void initState() {
@@ -173,7 +175,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                               width: double.infinity,
                               padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
                               decoration: BoxDecoration(
-                                color: Colors.white,
+                                color: AppColors.surface,
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
                                 boxShadow: AppShadows.card,
                               ),
@@ -200,14 +202,29 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     final stock = variant?.stock ?? 0;
     final canBuy = variant != null && stock > 0;
 
-    final stockColor = !canBuy ? Colors.red.shade600 : (stock <= 3 ? Colors.orange.shade800 : Colors.green.shade600);
+    final dark = AppColors.isDark;
+    final stockColor = !canBuy
+        ? (dark ? Colors.red.shade300 : Colors.red.shade600)
+        : (stock <= 3
+            ? (dark ? Colors.orange.shade300 : Colors.orange.shade800)
+            : (dark ? Colors.green.shade300 : Colors.green.shade600));
     final stockText = !canBuy ? 'Out of stock' : (stock <= 3 ? 'Hurry! Only $stock left' : 'In stock');
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(p.name, style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, height: 1.2)),
-        const SizedBox(height: 10),
+        const SizedBox(height: 4),
+        RatingBadge(
+          productId: p.id,
+          onTap: () {
+            final ctx = _reviewsKey.currentContext;
+            if (ctx != null) {
+              Scrollable.ensureVisible(ctx, duration: const Duration(milliseconds: 450), curve: Curves.easeOutCubic);
+            }
+          },
+        ),
+        const SizedBox(height: 6),
         Row(children: [
           GradientText(taka(price),
               gradient: AppGradients.pink, style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w900)),
@@ -233,7 +250,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
             const Text('Size', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
             const SizedBox(width: 8),
             Text(showAll ? '(crossed out = sold out)' : '(available sizes)',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12)),
+                style: TextStyle(color: AppColors.muted, fontSize: 12)),
           ]),
           const SizedBox(height: 10),
           Wrap(spacing: 10, runSpacing: 10, children: [
@@ -309,8 +326,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           const SizedBox(height: 22),
           const Text('Description', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
           const SizedBox(height: 8),
-          Text(p.description, style: const TextStyle(height: 1.6, color: AppColors.muted, fontSize: 14.5)),
+          Text(p.description, style: TextStyle(height: 1.6, color: AppColors.muted, fontSize: 14.5)),
         ],
+
+        // ----- reviews -----
+        const SizedBox(height: 26),
+        KeyedSubtree(key: _reviewsKey, child: ReviewSection(productId: p.id)),
+        const SizedBox(height: 12),
       ],
     );
   }
@@ -328,7 +350,7 @@ class _BuyBar extends StatelessWidget {
   Widget build(BuildContext context) => Container(
         padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: AppColors.surface,
           borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
           boxShadow: [
             BoxShadow(color: AppColors.purple.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, -4)),
@@ -337,13 +359,13 @@ class _BuyBar extends StatelessWidget {
         child: Row(children: [
           Container(
             decoration: BoxDecoration(
-              border: Border.all(color: enabled ? AppColors.purple : const Color(0xFFE6DDF0), width: 1.5),
+              border: Border.all(color: enabled ? AppColors.ink : AppColors.border, width: 1.5),
               borderRadius: BorderRadius.circular(16),
             ),
             child: IconButton(
               tooltip: 'Add to cart',
               onPressed: onAdd,
-              icon: const Icon(Icons.add_shopping_cart_rounded, color: AppColors.purple),
+              icon: Icon(Icons.add_shopping_cart_rounded, color: AppColors.ink),
             ),
           ),
           const SizedBox(width: 12),
@@ -365,7 +387,7 @@ class _Perk extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Row(children: [
-        Icon(icon, size: 20, color: AppColors.violet),
+        Icon(icon, size: 20, color: AppColors.inkSoft),
         const SizedBox(width: 10),
         Expanded(child: Text(text, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13))),
       ]);
@@ -389,9 +411,9 @@ class _OptionPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           decoration: BoxDecoration(
             gradient: selected ? AppGradients.brand : null,
-            color: selected ? null : Colors.white,
+            color: selected ? null : AppColors.surface,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(color: selected ? Colors.transparent : const Color(0xFFE0D4EC), width: 1.5),
+            border: Border.all(color: selected ? Colors.transparent : AppColors.border, width: 1.5),
             boxShadow: selected ? AppShadows.glow : null,
           ),
           child: Text(
@@ -399,7 +421,7 @@ class _OptionPill extends StatelessWidget {
             textAlign: TextAlign.center,
             style: TextStyle(
               fontWeight: FontWeight.w800,
-              color: selected ? Colors.white : (available ? AppColors.purple : Colors.grey),
+              color: selected ? Colors.white : (available ? AppColors.ink : AppColors.faint),
               decoration: available ? null : TextDecoration.lineThrough,
             ),
           ),
@@ -459,7 +481,7 @@ class _GalleryState extends State<_Gallery> {
   @override
   Widget build(BuildContext context) {
     if (_count == 0) {
-      return const AspectRatio(aspectRatio: 1, child: ColoredBox(color: Color(0xFFEDE9F3), child: Icon(Icons.image)));
+      return AspectRatio(aspectRatio: 1, child: ColoredBox(color: AppColors.surfaceTint, child: Icon(Icons.image)));
     }
 
     return Column(children: [
@@ -483,7 +505,7 @@ class _GalleryState extends State<_Gallery> {
                   itemBuilder: (_, i) => CachedNetworkImage(
                     imageUrl: CloudinaryService.thumb(widget.images[i], width: 1000),
                     fit: BoxFit.cover,
-                    placeholder: (_, _) => const ColoredBox(color: Color(0xFFEDE9F3)),
+                    placeholder: (_, _) => ColoredBox(color: AppColors.surfaceTint),
                     errorWidget: (_, _, _) => const Icon(Icons.broken_image_outlined),
                   ),
                 ),
@@ -526,7 +548,7 @@ class _GalleryState extends State<_Gallery> {
                 width: i == _index ? 18 : 7,
                 height: 7,
                 decoration: BoxDecoration(
-                  color: i == _index ? AppColors.pink : Colors.grey.shade400,
+                  color: i == _index ? AppColors.pink : AppColors.border,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),

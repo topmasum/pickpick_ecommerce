@@ -45,7 +45,7 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
               child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Banner image *', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                const Text('Wide picture works best (about 1600 × 700).',
+                Text('Wide picture works best (about 1600 × 700).',
                     style: TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 8),
                 ImagePickerGrid(
@@ -87,7 +87,7 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
                   value: active,
                   onChanged: (v) => setD(() => active = v),
                 ),
-                if (error != null) Text(error!, style: TextStyle(color: Colors.red.shade700)),
+                if (error != null) Text(error!, style: TextStyle(color: AppColors.dangerText)),
               ]),
             ),
           ),
@@ -233,7 +233,7 @@ class _BannerTile extends StatelessWidget {
               width: phone ? 88 : 160,
               height: phone ? 52 : 70,
               child: banner.image.isEmpty
-                  ? Container(decoration: const BoxDecoration(gradient: AppGradients.soft))
+                  ? Container(decoration: BoxDecoration(gradient: AppGradients.soft))
                   : CachedNetworkImage(imageUrl: CloudinaryService.thumb(banner.image, width: 400), fit: BoxFit.cover),
             ),
           ),
@@ -244,7 +244,7 @@ class _BannerTile extends StatelessWidget {
                   maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
               Text(
                 'Order ${banner.sortOrder} · ${linkName == null ? 'No link' : 'Opens $linkName'}',
-                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
               ),
             ]),
           ),

@@ -79,17 +79,17 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen> with SingleTick
                         delay: const Duration(milliseconds: 500),
                         child: Container(
                           padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(24)),
+                          decoration: BoxDecoration(color: AppColors.surface, borderRadius: BorderRadius.circular(24)),
                           child: Column(children: [
                             if (order != null) ...[
-                              const Text('Total to pay on delivery', style: TextStyle(color: AppColors.muted)),
+                              Text('Total to pay on delivery', style: TextStyle(color: AppColors.muted)),
                               const SizedBox(height: 4),
                               GradientText(taka(order.total),
                                   gradient: AppGradients.pink,
                                   style: const TextStyle(fontSize: 32, fontWeight: FontWeight.w900)),
                               const SizedBox(height: 12),
                               Row(children: [
-                                const Icon(Icons.phone_in_talk_rounded, color: AppColors.violet),
+                                Icon(Icons.phone_in_talk_rounded, color: AppColors.inkSoft),
                                 const SizedBox(width: 10),
                                 Expanded(
                                   child: Text('We will call ${order.shipping.phone} to confirm your order.',

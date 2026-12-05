@@ -118,9 +118,9 @@ class _HomeScreenState extends State<HomeScreen> {
           Container(
             width: 44,
             height: 44,
-            padding: const EdgeInsets.all(3),
+            padding: EdgeInsets.zero,
             decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-            child: Image.asset('assets/images/app_logo.png',
+            child: Image.asset('assets/images/pickpick.png',
                 fit: BoxFit.contain,
                 errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.pink)),
           ),
@@ -146,7 +146,7 @@ class _HomeScreenState extends State<HomeScreen> {
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Container(
                 decoration: BoxDecoration(
-                  color: Colors.white,
+                  color: AppColors.surface,
                   borderRadius: BorderRadius.circular(18),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 16, offset: const Offset(0, 6))],
                 ),
@@ -267,7 +267,7 @@ class _HomeScreenState extends State<HomeScreen> {
               action: 'Clear',
               onAction: () => context.read<HistoryProvider>().clear(),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(31, 0, 16, 6),
               child: Text('Recently viewed + picks based on your searches',
                   style: TextStyle(color: AppColors.muted, fontSize: 12.5)),

@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/theme_provider.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/shop_app_bar.dart';
 import '../../widgets/ui_kit.dart';
@@ -186,6 +187,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             ),
                           ]),
                         ),
+                      ),
+                    ),
+                    FadeSlideIn(
+                      delay: const Duration(milliseconds: 200),
+                      child: SoftCard(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                          const IconTitle(icon: Icons.palette_rounded, title: 'Appearance'),
+                          SegmentedButton<ThemeMode>(
+                            showSelectedIcon: false,
+                            segments: [
+                              for (final m in ThemeMode.values)
+                                ButtonSegment(value: m, icon: Icon(ThemeProvider.icon(m)), label: Text(ThemeProvider.label(m))),
+                            ],
+                            selected: {context.watch<ThemeProvider>().mode},
+                            onSelectionChanged: (v) => context.read<ThemeProvider>().setMode(v.first),
+                          ),
+                          const SizedBox(height: 8),
+                          Text('System follows your phone\'s light or dark setting.',
+                              style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+                        ]),
                       ),
                     ),
                     FadeSlideIn(

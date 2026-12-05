@@ -237,7 +237,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                 decoration:
                                     BoxDecoration(gradient: AppGradients.soft, borderRadius: BorderRadius.circular(14)),
                                 child: Row(children: [
-                                  const Icon(Icons.payments_rounded, color: AppColors.violet),
+                                  Icon(Icons.payments_rounded, color: AppColors.inkSoft),
                                   const SizedBox(width: 10),
                                   Expanded(
                                     child: Text('Cash on Delivery: pay ${taka(total)} when you receive your order.',
@@ -253,13 +253,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             margin: const EdgeInsets.only(bottom: 14),
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              color: Colors.red.shade50,
+                              color: AppColors.dangerBg,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Row(children: [
-                              Icon(Icons.error_outline_rounded, color: Colors.red.shade700),
+                              Icon(Icons.error_outline_rounded, color: AppColors.dangerText),
                               const SizedBox(width: 10),
-                              Expanded(child: Text(_error!, style: TextStyle(color: Colors.red.shade800))),
+                              Expanded(child: Text(_error!, style: TextStyle(color: AppColors.dangerText))),
                             ]),
                           ),
                         GradientButton(
@@ -285,7 +285,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget _row(String label, String value) => Padding(
         padding: const EdgeInsets.symmetric(vertical: 3),
         child: Row(children: [
-          Expanded(child: Text(label, style: const TextStyle(color: AppColors.muted))),
+          Expanded(child: Text(label, style: TextStyle(color: AppColors.muted))),
           Text(value, style: const TextStyle(fontWeight: FontWeight.w700)),
         ]),
       );
@@ -304,13 +304,13 @@ class _Steps extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: active ? AppGradients.brand : null,
-              color: active ? null : const Color(0xFFE6DDF0),
+              color: active ? null : AppColors.border,
             ),
             alignment: Alignment.center,
             child: Text(n, style: TextStyle(color: active ? Colors.white : AppColors.muted, fontWeight: FontWeight.w900)),
           ),
           const SizedBox(height: 4),
-          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: active ? AppColors.purple : AppColors.muted)),
+          Text(label, style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: active ? AppColors.ink : AppColors.muted)),
         ]);
     Widget line(bool active) => Expanded(
           child: Container(
@@ -318,7 +318,7 @@ class _Steps extends StatelessWidget {
             margin: const EdgeInsets.only(bottom: 18, left: 6, right: 6),
             decoration: BoxDecoration(
               gradient: active ? AppGradients.brand : null,
-              color: active ? null : const Color(0xFFE6DDF0),
+              color: active ? null : AppColors.border,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -350,17 +350,17 @@ class _ZoneCard extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             gradient: selected ? AppGradients.brand : null,
-            color: selected ? null : Colors.white,
+            color: selected ? null : AppColors.surface,
             borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: selected ? Colors.transparent : const Color(0xFFE0D4EC), width: 1.5),
+            border: Border.all(color: selected ? Colors.transparent : AppColors.border, width: 1.5),
             boxShadow: selected ? AppShadows.glow : null,
           ),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              Icon(icon, color: selected ? Colors.white : AppColors.violet),
+              Icon(icon, color: selected ? Colors.white : AppColors.inkSoft),
               const Spacer(),
               Icon(selected ? Icons.check_circle_rounded : Icons.circle_outlined,
-                  color: selected ? Colors.white : const Color(0xFFD0C2E0)),
+                  color: selected ? Colors.white : AppColors.border),
             ]),
             const SizedBox(height: 10),
             Text(label,
