@@ -112,8 +112,14 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                             style: TextStyle(color: AppColors.muted, fontSize: 12.5),
                           ),
                         ]);
+                        final phone = MediaQuery.sizeOf(context).width < 600;
+                        // phones: smaller icons + switch so the controls take less room
+                        final iconSize = phone ? 20.0 : 24.0;
+                        final density = phone ? VisualDensity.compact : VisualDensity.standard;
                         final actions = Row(mainAxisSize: MainAxisSize.min, children: [
                           IconButton(
+                            visualDensity: density,
+                            iconSize: iconSize,
                             tooltip: p.isNewArrival ? 'Pinned to New arrivals (tap to unpin)' : 'Pin to New arrivals',
                             icon: Icon(
                               p.isNewArrival ? Icons.auto_awesome_rounded : Icons.auto_awesome_outlined,
@@ -123,27 +129,45 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                           ),
                           Tooltip(
                             message: p.isActive ? 'Visible in shop' : 'Hidden from shop',
-                            child: Switch(value: p.isActive, onChanged: (v) => _products.setActive(p.id, v)),
+                            child: Transform.scale(
+                              scale: phone ? 0.75 : 1,
+                              child: Switch(
+                                value: p.isActive,
+                                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                                onChanged: (v) => _products.setActive(p.id, v),
+                              ),
+                            ),
                           ),
                           IconButton(
+                            visualDensity: density,
+                            iconSize: iconSize,
                             tooltip: 'Delete',
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(p),
                           ),
                         ]);
-                        final phone = MediaQuery.sizeOf(context).width < 600;
                         return Card(
                           color: AppColors.surface,
                           child: InkWell(
                             borderRadius: BorderRadius.circular(20),
                             onTap: () => context.go('/admin/products/${p.id}/edit'),
                             child: Padding(
-                              padding: const EdgeInsets.all(12),
+                              padding: EdgeInsets.all(phone ? 10 : 12),
                               child: phone
                                   // phone: actions on their own line under the product
                                   ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                                       Row(children: [thumb, const SizedBox(width: 12), Expanded(child: info)]),
-                                      Align(alignment: Alignment.centerRight, child: actions),
+                                      const SizedBox(height: 2),
+                                      Row(children: [
+                                        // small status text so the switch is understandable
+                                        Expanded(
+                                          child: Text(p.isActive ? 'Visible in shop' : 'Hidden from shop',
+                                              style: TextStyle(
+                                                  fontSize: 11.5,
+                                                  color: p.isActive ? AppColors.muted : AppColors.dangerText)),
+                                        ),
+                                        actions,
+                                      ]),
                                     ])
                                   : Row(children: [thumb, const SizedBox(width: 14), Expanded(child: info), actions]),
                             ),

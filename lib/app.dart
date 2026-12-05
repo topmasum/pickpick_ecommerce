@@ -64,6 +64,17 @@ class _ShopAppState extends State<ShopApp> with WidgetsBindingObserver {
       theme: AppTheme.build(dark),
       themeAnimationDuration: Duration.zero, // colors from AppColors can't animate, so switch instantly
       routerConfig: _router,
+      builder: (context, child) {
+        final mq = MediaQuery.of(context);
+        final w = mq.size.width;
+        // small phones: shrink all text a little so titles and labels fit
+        final factor = w < 360 ? 0.88 : (w < 400 ? 0.94 : 1.0);
+        final userScale = mq.textScaler.scale(1); // the phone's own font-size setting
+        return MediaQuery(
+          data: mq.copyWith(textScaler: TextScaler.linear((userScale * factor).clamp(0.8, 1.3))),
+          child: child!,
+        );
+      },
     );
   }
 }

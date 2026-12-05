@@ -152,22 +152,29 @@ class _CartTile extends StatelessWidget {
                 _Tag(item.color),
               ]),
               const SizedBox(height: 10),
-              Row(children: [
-                Expanded(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: GradientText(taka(item.lineTotal),
-                        gradient: AppGradients.pink, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                QuantityStepper(
+              LayoutBuilder(builder: (context, c) {
+                final price = GradientText(taka(item.lineTotal),
+                    gradient: AppGradients.pink, style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 17));
+                final stepper = QuantityStepper(
                   value: item.qty,
                   max: item.maxStock,
+                  compact: c.maxWidth < 220,
                   onChanged: (q) => context.read<CartProvider>().setQty(item.key, q),
-                ),
-              ]),
+                );
+                // narrow card: price on its own line above the stepper, so it stays full size
+                if (c.maxWidth < 200) {
+                  return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    price,
+                    const SizedBox(height: 8),
+                    stepper,
+                  ]);
+                }
+                return Row(children: [
+                  Expanded(child: price),
+                  const SizedBox(width: 8),
+                  stepper,
+                ]);
+              }),
             ]),
           ),
         ]),

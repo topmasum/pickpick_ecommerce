@@ -23,7 +23,7 @@ class CategoryTile extends StatelessWidget {
       child: GestureDetector(
         onTap: onTap,
         child: SizedBox(
-          width: size + 16,
+          width: size + (size < 64 ? 12 : 16),
           child: Column(children: [
             AnimatedContainer(
               duration: const Duration(milliseconds: 250),
@@ -45,27 +45,27 @@ class CategoryTile extends StatelessWidget {
                           decoration: BoxDecoration(gradient: AppGradients.soft),
                           alignment: Alignment.center,
                           child: c == null
-                              ? Icon(Icons.grid_view_rounded, color: AppColors.ink)
+                              ? Icon(Icons.grid_view_rounded, color: AppColors.ink, size: size * 0.33)
                               : GradientText(
                                   name.isEmpty ? '?' : name.characters.first.toUpperCase(),
                                   // brighter letters on dark cards, brand purple on light
                                   gradient: AppColors.isDark
                                       ? const LinearGradient(colors: [Color(0xFFE4D4FF), AppColors.pinkLight])
                                       : AppGradients.brand,
-                                  style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900),
+                                  style: TextStyle(fontSize: size * 0.36, fontWeight: FontWeight.w900),
                                 ),
                         ),
                 ),
               ),
             ),
-            const SizedBox(height: 8),
+            SizedBox(height: size < 64 ? 5 : 8),
             Text(
               name,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: TextStyle(
-                fontSize: 12.5,
+                fontSize: size < 60 ? 11 : (size < 68 ? 11.5 : 12.5),
                 fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
                 color: selected ? AppColors.pink : AppColors.text,
               ),

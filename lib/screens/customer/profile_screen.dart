@@ -103,9 +103,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           Expanded(
                             child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                               Text(profile.name.isEmpty ? 'Hello!' : 'Hi, ${profile.name.split(' ').first}!',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.w900)),
                               const SizedBox(height: 2),
-                              Text(profile.email, style: const TextStyle(color: Colors.white70)),
+                              // long emails shrink to one line instead of breaking mid-word
+                              FittedBox(
+                                fit: BoxFit.scaleDown,
+                                alignment: Alignment.centerLeft,
+                                child: Text(profile.email, maxLines: 1, style: const TextStyle(color: Colors.white70)),
+                              ),
                               if (auth.isAdmin) ...[
                                 const SizedBox(height: 6),
                                 Container(
@@ -195,15 +202,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         padding: const EdgeInsets.all(20),
                         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
                           const IconTitle(icon: Icons.palette_rounded, title: 'Appearance'),
-                          SegmentedButton<ThemeMode>(
-                            showSelectedIcon: false,
-                            segments: [
-                              for (final m in ThemeMode.values)
-                                ButtonSegment(value: m, icon: Icon(ThemeProvider.icon(m)), label: Text(ThemeProvider.label(m))),
-                            ],
-                            selected: {context.watch<ThemeProvider>().mode},
-                            onSelectionChanged: (v) => context.read<ThemeProvider>().setMode(v.first),
-                          ),
+                          LayoutBuilder(builder: (context, c) {
+                            // narrow card: text only (icons made the labels wrap letter by letter)
+                            final showIcons = c.maxWidth >= 330;
+                            return SegmentedButton<ThemeMode>(
+                              showSelectedIcon: false,
+                              style: const ButtonStyle(
+                                visualDensity: VisualDensity.compact,
+                                padding: WidgetStatePropertyAll(EdgeInsets.symmetric(horizontal: 6)),
+                              ),
+                              segments: [
+                                for (final m in ThemeMode.values)
+                                  ButtonSegment(
+                                    value: m,
+                                    icon: showIcons ? Icon(ThemeProvider.icon(m), size: 18) : null,
+                                    label: Text(ThemeProvider.label(m), maxLines: 1, softWrap: false),
+                                  ),
+                              ],
+                              selected: {context.watch<ThemeProvider>().mode},
+                              onSelectionChanged: (v) => context.read<ThemeProvider>().setMode(v.first),
+                            );
+                          }),
                           const SizedBox(height: 8),
                           Text('System follows your phone\'s light or dark setting.',
                               style: TextStyle(color: AppColors.muted, fontSize: 12.5)),

@@ -11,6 +11,8 @@ import '../../providers/history_provider.dart';
 import '../../services/banner_service.dart';
 import '../../services/category_service.dart';
 import '../../services/product_service.dart';
+import '../../widgets/arrow_scroll_row.dart';
+import '../../widgets/end_of_list.dart';
 import '../../widgets/banner_slider.dart';
 import '../../widgets/category_tile.dart';
 import '../../widgets/product_card.dart';
@@ -37,6 +39,7 @@ class _HomeScreenState extends State<HomeScreen> {
   // One query each, filtered on the device: fewer Firestore indexes, instant switching.
   final _productStream = ProductService().watchActive();
   final _categoryStream = CategoryService().watchAll();
+  final _scroll = ScrollController(); // for "Back to top" in the end-of-list footer
   final _bannerStream = BannerService().watchActive();
   final _searchCtrl = TextEditingController();
   String _search = '';
@@ -48,6 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _searchSave?.cancel();
     _searchCtrl.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -79,6 +83,7 @@ class _HomeScreenState extends State<HomeScreen> {
             builder: (context, prodSnap) {
               final products = _sorted(prodSnap.data ?? const <Product>[]);
               return CustomScrollView(
+                controller: _scroll,
                 slivers: [
                   _header(),
                   ..._body(cats, products, prodSnap, history),
@@ -101,12 +106,25 @@ class _HomeScreenState extends State<HomeScreen> {
       return (b.createdAt ?? DateTime(2000)).compareTo(a.createdAt ?? DateTime(2000));
     });
 
+  // ---------------------------------------------------------------- sizes
+  /// 0 = small phone (< 380 px), 1 = phone (< 600 px), 2 = tablet / web
+  int get _sizeClass {
+    final w = MediaQuery.sizeOf(context).width;
+    return w < 380 ? 0 : (w < 600 ? 1 : 2);
+  }
+
+  T _pick<T>(T small, T phone, T wide) => [small, phone, wide][_sizeClass];
+
   // ---------------------------------------------------------------- header
   Widget _header() {
+    final toolbar = _pick(52.0, 58.0, 64.0);
+    final field = _pick(40.0, 44.0, 54.0); // height of the search box itself
+    final searchBar = field + _pick(10.0, 12.0, 16.0); // + space under it
+    final logo = _pick(34.0, 40.0, 44.0);
     return SliverAppBar(
       pinned: true,
-      expandedHeight: 150,
-      toolbarHeight: 64,
+      expandedHeight: toolbar + searchBar + _pick(6.0, 10.0, 16.0),
+      toolbarHeight: toolbar,
       backgroundColor: AppColors.purple,
       surfaceTintColor: Colors.transparent,
       automaticallyImplyLeading: false,
@@ -116,17 +134,27 @@ class _HomeScreenState extends State<HomeScreen> {
         onTap: () => _openCategory(null),
         child: Row(mainAxisSize: MainAxisSize.min, children: [
           Container(
-            width: 44,
-            height: 44,
-            padding: EdgeInsets.zero,
-            decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-            child: Image.asset('assets/images/pickpick.png',
-                fit: BoxFit.contain,
-                errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.pink)),
+            width: logo,
+            height: logo,
+            decoration: BoxDecoration(
+              color: Colors.white,
+              shape: BoxShape.circle,
+              border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 2),
+            ),
+            clipBehavior: Clip.antiAlias,
+            // logo art sits within ~77% of the image from the center, so a circle doesn't cut it;
+            // zoom a little so it fills the circle
+            child: Transform.scale(
+              scale: 1.12,
+              child: Image.asset('assets/images/pickpick.png',
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.pink)),
+            ),
           ),
-          const SizedBox(width: 10),
-          const Text(AppInfo.name,
-              style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 22, letterSpacing: 0.3)),
+          SizedBox(width: _pick(8.0, 10.0, 10.0)),
+          Text(AppInfo.name,
+              style: TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w900, fontSize: _pick(18.0, 20.0, 22.0), letterSpacing: 0.3)),
         ]),
       ),
       actions: const [CartIconButton(), AccountIconButton(), SizedBox(width: 8)],
@@ -138,16 +166,19 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(70),
+        preferredSize: Size.fromHeight(searchBar),
         child: Center(
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 1200),
+            // phones: narrower bar with side space; tablet / web: wide bar (up to 1000 px)
+            constraints: BoxConstraints(maxWidth: _sizeClass < 2 ? 620 : 1000),
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              padding: EdgeInsets.fromLTRB(_pick(26.0, 32.0, 24.0), 0, _pick(26.0, 32.0, 24.0), _pick(10.0, 12.0, 16.0)),
               child: Container(
+                height: field,
+                alignment: Alignment.center,
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(_pick(12.0, 14.0, 18.0)),
                   boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.12), blurRadius: 16, offset: const Offset(0, 6))],
                 ),
                 child: TextField(
@@ -160,12 +191,20 @@ class _HomeScreenState extends State<HomeScreen> {
                     });
                   },
                   onSubmitted: (v) => context.read<HistoryProvider>().addSearch(v),
+                  style: TextStyle(fontSize: _pick(13.0, 14.0, 15.0)),
+                  textAlignVertical: TextAlignVertical.center,
                   decoration: InputDecoration(
+                    isDense: true,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 0),
+                    prefixIconConstraints: BoxConstraints(minWidth: field, minHeight: field),
+                    suffixIconConstraints: BoxConstraints(minWidth: field, minHeight: field),
+                    hintStyle: TextStyle(fontSize: _pick(13.0, 14.0, 15.0), color: AppColors.faint),
                     hintText: 'Search clothes, shoes, belts, caps…',
-                    prefixIcon: const Icon(Icons.search_rounded, color: AppColors.pink),
+                    prefixIcon: Icon(Icons.search_rounded, color: AppColors.pink, size: _pick(20.0, 22.0, 24.0)),
                     suffixIcon: _search.isEmpty
                         ? null
                         : IconButton(
+                            iconSize: _pick(18.0, 20.0, 22.0),
                             icon: const Icon(Icons.close_rounded),
                             onPressed: () {
                               _searchCtrl.clear();
@@ -324,17 +363,23 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _categoryRow(List<Category> cats) {
     if (cats.isEmpty) return const SizedBox(height: 8);
+    final tileSize = _pick(54.0, 62.0, 72.0); // smaller circles on phones
     return _centered(Padding(
-      padding: const EdgeInsets.only(top: 18),
+      padding: EdgeInsets.only(top: _pick(12.0, 14.0, 18.0)),
       child: SizedBox(
-        height: 112,
+        height: _pick(88.0, 98.0, 112.0),
         child: ListView(
           scrollDirection: Axis.horizontal,
-          padding: const EdgeInsets.symmetric(horizontal: 12),
+          padding: EdgeInsets.symmetric(horizontal: _pick(8.0, 10.0, 12.0)),
           children: [
             FadeSlideIn(
               from: const Offset(0.2, 0),
-              child: CategoryTile(category: null, selected: _categoryId == null, onTap: () => _openCategory(null)),
+              child: CategoryTile(
+                category: null,
+                size: tileSize,
+                selected: _categoryId == null,
+                onTap: () => _openCategory(null),
+              ),
             ),
             for (var i = 0; i < cats.length; i++)
               FadeSlideIn(
@@ -342,6 +387,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 from: const Offset(0.2, 0),
                 child: CategoryTile(
                   category: cats[i],
+                  size: tileSize,
                   selected: _categoryId == cats[i].id,
                   onTap: () => _openCategory(cats[i].id),
                 ),
@@ -355,14 +401,11 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Horizontal scrolling row of product cards
   Widget _productRow(List<Product> list, {String? Function(int i)? badgeFor}) {
     if (list.isEmpty) return const SizedBox.shrink();
-    return _centered(SizedBox(
+    return _centered(ArrowScrollRow(
       height: 312,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-        itemCount: list.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 14),
-        itemBuilder: (_, i) => FadeSlideIn(
+      arrowTop: 0,
+      itemCount: list.length,
+      itemBuilder: (_, i) => FadeSlideIn(
           delay: FadeSlideIn.stagger(i),
           from: const Offset(0.15, 0),
           child: SizedBox(
@@ -374,7 +417,6 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-      ),
     ));
   }
 
@@ -408,6 +450,13 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
             childCount: list.length,
           ),
+        ),
+      ),
+      // end-of-list animation: only on category pages and search results, not the home page
+      SliverToBoxAdapter(
+        child: EndOfListFooter(
+          onBackToTop: () =>
+              _scroll.animateTo(0, duration: const Duration(milliseconds: 700), curve: Curves.easeOutCubic),
         ),
       ),
     ];

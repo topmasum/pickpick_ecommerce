@@ -205,6 +205,9 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         backgroundColor: AppColors.surface,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        // less empty space around dialogs so forms get more width on phones
+        insetPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+        titleTextStyle: TextStyle(fontFamily: font, fontSize: 20, fontWeight: FontWeight.w800, color: AppColors.text),
       ),
       bottomSheetTheme: BottomSheetThemeData(backgroundColor: AppColors.surface),
       drawerTheme: DrawerThemeData(backgroundColor: AppColors.surface),

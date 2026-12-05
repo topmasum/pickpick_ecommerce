@@ -12,6 +12,9 @@ import '../../services/order_services.dart';
 /// Layout for all /admin pages: sidebar on wide screens, drawer on phones.
 /// Shows a live badge with the number of new (unseen) orders.
 class AdminShell extends StatefulWidget {
+  /// From this width the menu is a sidebar and there is no top bar.
+  static const sidebarBreakpoint = 900.0;
+
   final Widget child;
   final String currentPath;
   const AdminShell({super.key, required this.child, required this.currentPath});
@@ -69,10 +72,26 @@ class _AdminShellState extends State<AdminShell> {
     _NavItem('Delivery charges', Icons.local_shipping_outlined, '/admin/settings'),
   ];
 
+  /// Page title shown in the top bar on phones / tablets (the page's own big
+  /// heading is hidden there, so the title isn't shown twice).
+  static String titleFor(String path) {
+    final seg = path.split('/').where((e) => e.isNotEmpty).toList(); // ['admin', 'orders', 'abc']
+    if (seg.length >= 3 && seg[1] == 'orders') {
+      final id = seg[2];
+      return 'Order #${id.substring(0, id.length < 8 ? id.length : 8).toUpperCase()}';
+    }
+    if (path == '/admin/products/new') return 'Add product';
+    if (path.startsWith('/admin/products/') && path.endsWith('/edit')) return 'Edit product';
+    for (final item in _items) {
+      if (item.path != '/admin' && path.startsWith(item.path)) return item.label;
+    }
+    return 'Dashboard';
+  }
+
   @override
   Widget build(BuildContext context) {
     final path = widget.currentPath;
-    final wide = MediaQuery.sizeOf(context).width >= 900;
+    final wide = MediaQuery.sizeOf(context).width >= AdminShell.sidebarBreakpoint;
 
     final newOrders = _newOrders;
     return Builder(
@@ -93,10 +112,40 @@ class _AdminShellState extends State<AdminShell> {
         return Scaffold(
           appBar: AppBar(
             backgroundColor: Colors.transparent,
+            surfaceTintColor: Colors.transparent,
             foregroundColor: Colors.white,
             iconTheme: const IconThemeData(color: Colors.white),
-            flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
-            title: const Text('${AppInfo.name} Admin', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900)),
+            // same rounded bottom as the shop header
+            shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(bottom: Radius.circular(28))),
+            clipBehavior: Clip.antiAlias,
+            flexibleSpace: Container(
+              decoration: const BoxDecoration(
+                gradient: AppGradients.brand,
+                borderRadius: BorderRadius.vertical(bottom: Radius.circular(28)),
+              ),
+            ),
+            automaticallyImplyLeading: false,
+            // dashboard: menu button on the left; other pages: back arrow on the left, menu on the right
+            leading: path == '/admin'
+                ? Builder(
+                    builder: (c) => IconButton(
+                      tooltip: 'Menu',
+                      icon: const Icon(Icons.menu_rounded, color: Colors.white),
+                      onPressed: () => Scaffold.of(c).openDrawer(),
+                    ),
+                  )
+                : AdminBackButton(path: path, onBar: true),
+            titleSpacing: 0,
+            title: Text(
+              path == '/admin' ? '${AppInfo.name} Admin' : titleFor(path),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: MediaQuery.sizeOf(context).width < 380 ? 16 : 18,
+              ),
+            ),
             actions: [
               if (newOrders > 0)
                 IconButton(
@@ -104,9 +153,22 @@ class _AdminShellState extends State<AdminShell> {
                   onPressed: () => context.go('/admin/orders'),
                   icon: Badge.count(count: newOrders, child: const Icon(Icons.notifications_outlined, color: Colors.white)),
                 ),
+              if (path != '/admin')
+                Builder(
+                  builder: (c) => IconButton(
+                    tooltip: 'Menu',
+                    icon: const Icon(Icons.menu_rounded, color: Colors.white),
+                    onPressed: () => Scaffold.of(c).openDrawer(),
+                  ),
+                ),
+              const SizedBox(width: 4),
             ],
           ),
-          drawer: Drawer(child: menu),
+          // drawer takes about 3/4 of a phone screen (max 280 px) so the page stays visible behind it
+          drawer: Drawer(
+            width: (MediaQuery.sizeOf(context).width * 0.75).clamp(220.0, 280.0),
+            child: menu,
+          ),
           body: widget.child,
         );
       },
@@ -154,12 +216,14 @@ class _Menu extends StatelessWidget {
               borderRadius: BorderRadius.circular(14),
               onTap: onTap,
               child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
                 child: Row(children: [
                   Icon(icon, color: selected ? AppColors.pink : Colors.white70, size: 22),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: selected ? AppColors.purple : Colors.white,
                           fontWeight: selected ? FontWeight.w900 : FontWeight.w600,
@@ -175,20 +239,34 @@ class _Menu extends StatelessWidget {
     return Container(
       decoration: const BoxDecoration(gradient: AppGradients.dark),
       child: SafeArea(
-        child: Column(
+        // scrolls when the window is short (fixes "bottom overflowed" in the menu);
+        // on tall screens the bottom items still sit at the bottom
+        child: LayoutBuilder(
+          builder: (context, c) => SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: c.maxHeight),
+              child: IntrinsicHeight(
+                child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 18),
               child: Row(children: [
                 Container(
                   width: 46,
                   height: 46,
-                  padding: EdgeInsets.zero,
-                  decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(12)),
-                  child: Image.asset('assets/images/pickpick.png',
-                      fit: BoxFit.contain,
-                      errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.purple)),
+                  clipBehavior: Clip.antiAlias,
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.white.withValues(alpha: 0.6), width: 2),
+                  ),
+                  child: Transform.scale(
+                    scale: 1.12,
+                    child: Image.asset('assets/images/pickpick.png',
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.purple)),
+                  ),
                 ),
                 const SizedBox(width: 12),
                 const Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
@@ -230,6 +308,10 @@ class _Menu extends StatelessWidget {
             ),
             const SizedBox(height: 12),
           ],
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -245,8 +327,32 @@ class AdminPageHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final phone = MediaQuery.sizeOf(context).width < 600;
+    final width = MediaQuery.sizeOf(context).width;
+    final phone = width < 600;
+    final path = GoRouterState.of(context).uri.path;
+
+    // Phones / tablets: the top bar already shows the title and back arrow,
+    // so here we only show the page's buttons (if any).
+    if (width < AdminShell.sidebarBreakpoint) {
+      if (actions.isEmpty) return SizedBox(height: phone ? 12 : 16);
+      return Padding(
+        padding: EdgeInsets.fromLTRB(phone ? 12 : 20, 10, phone ? 12 : 20, 6),
+        child: Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          alignment: WrapAlignment.end,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: actions,
+        ),
+      );
+    }
+
     final titleRow = Row(children: [
+      // every admin page except the dashboard gets a back button
+      if (path != '/admin') ...[
+        AdminBackButton(path: path),
+        const SizedBox(width: 6),
+      ],
       Container(
         width: 6,
         height: phone ? 24 : 28,
@@ -272,4 +378,52 @@ class AdminPageHeader extends StatelessWidget {
           : titleRow,
     );
   }
+}
+
+/// Back button for admin pages. Goes back if there is a previous page,
+/// otherwise to the logical parent:
+///   /admin/products/new, /admin/products/:id/edit -> /admin/products
+///   /admin/orders/:id                             -> /admin/orders
+///   any other admin page                          -> /admin (dashboard)
+class AdminBackButton extends StatelessWidget {
+  final String path;
+  final bool onBar; // true = plain white arrow for the gradient top bar
+  const AdminBackButton({super.key, required this.path, this.onBar = false});
+
+  static String parentOf(String path) {
+    if (path.startsWith('/admin/products/')) return '/admin/products';
+    if (path.startsWith('/admin/orders/')) return '/admin/orders';
+    return '/admin';
+  }
+
+  void _back(BuildContext context) {
+    if (context.canPop()) {
+      context.pop();
+    } else {
+      context.go(parentOf(path));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => onBar
+      ? IconButton(
+          tooltip: 'Back',
+          icon: const Icon(Icons.arrow_back_ios_new_rounded, color: Colors.white, size: 20),
+          onPressed: () => _back(context),
+        )
+      : IconButton.filledTonal(
+        tooltip: 'Back',
+        style: IconButton.styleFrom(
+          backgroundColor: AppColors.surfaceTint,
+          foregroundColor: AppColors.ink,
+        ),
+        icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18),
+        onPressed: () {
+          if (context.canPop()) {
+            context.pop();
+          } else {
+            context.go(parentOf(path));
+          }
+        },
+      );
 }

@@ -41,16 +41,21 @@ class AuthScaffold extends StatelessWidget {
                           Container(
                             width: 96,
                             height: 96,
-                            padding: EdgeInsets.zero,
+                            clipBehavior: Clip.antiAlias,
                             decoration: BoxDecoration(
                               color: Colors.white,
-                              borderRadius: BorderRadius.circular(24),
+                              shape: BoxShape.circle,
+                              border: Border.all(color: Colors.white, width: 3),
                               boxShadow: [
                                 BoxShadow(color: Colors.black.withValues(alpha: 0.2), blurRadius: 24, offset: const Offset(0, 8)),
                               ],
                             ),
-                            child: Image.asset('assets/images/pickpick.png',
-                                errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.pink, size: 40)),
+                            child: Transform.scale(
+                              scale: 1.12,
+                              child: Image.asset('assets/images/pickpick.png',
+                                  fit: BoxFit.cover,
+                                  errorBuilder: (_, _, _) => const Icon(Icons.shopping_bag, color: AppColors.pink, size: 40)),
+                            ),
                           ),
                           const SizedBox(height: 16),
                           Text(title,

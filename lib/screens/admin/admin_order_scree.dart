@@ -133,7 +133,7 @@ class _OrderTile extends StatelessWidget {
                         const Text('NEW', style: TextStyle(color: AppColors.pink, fontWeight: FontWeight.bold)),
                     ]),
                     const SizedBox(height: 4),
-                    Text('${order.shipping.name} · ${order.shipping.phone}'),
+                    Text('${order.shipping.name} · ${order.shipping.phone}', maxLines: 1, overflow: TextOverflow.ellipsis),
                     Text(
                       '${shortDate(order.createdAt)} · $itemCount item(s) · '
                       '${order.deliveryZone == 'inside_dhaka' ? 'Inside Dhaka' : 'Outside Dhaka'}',
@@ -142,6 +142,7 @@ class _OrderTile extends StatelessWidget {
                   ],
                 ),
               ),
+              const SizedBox(width: 8),
               Column(
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [

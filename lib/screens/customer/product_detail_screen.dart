@@ -173,7 +173,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                           child: FadeSlideIn(
                             child: Container(
                               width: double.infinity,
-                              padding: const EdgeInsets.fromLTRB(20, 24, 20, 24),
+                              // extra bottom space so the last section isn't hidden behind the buy bar
+                              padding: const EdgeInsets.fromLTRB(20, 24, 20, 40),
                               decoration: BoxDecoration(
                                 color: AppColors.surface,
                                 borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
@@ -351,9 +352,14 @@ class _BuyBar extends StatelessWidget {
         padding: EdgeInsets.fromLTRB(16, 12, 16, 12 + MediaQuery.paddingOf(context).bottom),
         decoration: BoxDecoration(
           color: AppColors.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          // straight top with a thin line + shadow so it clearly sits above the page
+          border: Border(top: BorderSide(color: AppColors.border)),
           boxShadow: [
-            BoxShadow(color: AppColors.purple.withValues(alpha: 0.12), blurRadius: 20, offset: const Offset(0, -4)),
+            BoxShadow(
+              color: (AppColors.isDark ? Colors.black : AppColors.purple).withValues(alpha: AppColors.isDark ? 0.45 : 0.12),
+              blurRadius: 20,
+              offset: const Offset(0, -6),
+            ),
           ],
         ),
         child: Row(children: [

@@ -7,31 +7,40 @@ class QuantityStepper extends StatelessWidget {
   final int min;
   final int max;
   final ValueChanged<int> onChanged;
+  final bool compact; // smaller buttons for tight spaces (cart on small phones)
 
-  const QuantityStepper({super.key, required this.value, this.min = 1, required this.max, required this.onChanged});
+  const QuantityStepper({
+    super.key,
+    required this.value,
+    this.min = 1,
+    required this.max,
+    required this.onChanged,
+    this.compact = false,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final b = compact ? 28.0 : 32.0;
     Widget btn(IconData icon, VoidCallback? onTap) => Material(
           color: Colors.transparent,
           child: InkWell(
             customBorder: const CircleBorder(),
             onTap: onTap,
             child: Ink(
-              width: 32,
-              height: 32,
+              width: b,
+              height: b,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 gradient: onTap == null ? null : AppGradients.brand,
                 color: onTap == null ? AppColors.border : null,
               ),
-              child: Icon(icon, size: 18, color: Colors.white),
+              child: Icon(icon, size: compact ? 16 : 18, color: Colors.white),
             ),
           ),
         );
 
     return Container(
-      padding: const EdgeInsets.all(4),
+      padding: EdgeInsets.all(compact ? 3 : 4),
       decoration: BoxDecoration(
         color: AppColors.surfaceTint,
         borderRadius: BorderRadius.circular(24),
@@ -45,7 +54,7 @@ class QuantityStepper extends StatelessWidget {
             transitionBuilder: (c, a) => ScaleTransition(scale: a, child: c),
             child: SizedBox(
               key: ValueKey(value),
-              width: 36,
+              width: compact ? 28 : 36,
               child: Text('$value',
                   textAlign: TextAlign.center,
                   style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15)),

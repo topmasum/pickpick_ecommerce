@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
@@ -5,9 +6,11 @@ import '../../core/theme.dart';
 import '../../core/utils/formatters.dart';
 import '../../models/order.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/cloudinary_services.dart';
 import '../../services/order_services.dart';
 import '../../widgets/order_progress.dart';
 import '../../widgets/order_status_chip.dart';
+import '../../widgets/review_section.dart';
 import '../../widgets/shop_app_bar.dart';
 import '../../widgets/ui_kit.dart';
 
@@ -105,10 +108,19 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
                                 const SizedBox(height: 16),
                                 OrderProgress(status: o.status),
                                 const SizedBox(height: 14),
-                                for (final item in o.items)
+                                if (o.status == OrderStatus.delivered)
                                   Padding(
-                                    padding: const EdgeInsets.only(bottom: 4),
-                                    child: Text('• ${item.name} (${item.size}/${item.color}) × ${item.qty}'),
+                                    padding: const EdgeInsets.only(bottom: 6),
+                                    child: Text('Delivered! How was it? Rate your items:',
+                                        style: TextStyle(color: AppColors.inkSoft, fontWeight: FontWeight.w700, fontSize: 13)),
+                                  ),
+                                for (final item in o.items)
+                                  _OrderItemRow(
+                                    item: item,
+                                    // reviews only after the order has been delivered
+                                    trailing: o.status == OrderStatus.delivered
+                                        ? RateItemButton(productId: item.productId, productName: item.name, orderId: o.id)
+                                        : null,
                                   ),
                                 const Divider(height: 22),
                                 Row(children: [
@@ -136,4 +148,40 @@ class _MyOrdersScreenState extends State<MyOrdersScreen> {
             ),
     );
   }
+}
+
+/// One product line in an order: picture, name, size/color, qty (+ Rate button)
+class _OrderItemRow extends StatelessWidget {
+  final OrderItem item;
+  final Widget? trailing;
+  const _OrderItemRow({required this.item, this.trailing});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 5),
+        child: Row(children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(10),
+            onTap: () => context.push('/product/${item.productId}'),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(10),
+              child: SizedBox(
+                width: 46,
+                height: 46,
+                child: item.image.isEmpty
+                    ? Container(color: AppColors.surfaceTint, child: Icon(Icons.image_outlined, color: AppColors.faint))
+                    : CachedNetworkImage(imageUrl: CloudinaryService.thumb(item.image, width: 120), fit: BoxFit.cover),
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700)),
+              Text('${item.size} · ${item.color} · × ${item.qty}', style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+            ]),
+          ),
+          if (trailing != null) ...[const SizedBox(width: 8), trailing!],
+        ]),
+      );
 }

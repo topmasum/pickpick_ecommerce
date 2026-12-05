@@ -33,6 +33,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setD) => AlertDialog(
+        scrollable: true, // small screens: scroll instead of "bottom overflowed"
         title: Text(existing == null ? 'New category' : 'Edit category'),
         content: SizedBox(
           width: Screen.dialogWidth(context, max: 380),
@@ -64,13 +65,21 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
               decoration: const InputDecoration(labelText: 'Display order', helperText: 'Lower shows first'),
             ),
             const SizedBox(height: 8),
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Show sold-out sizes crossed out'),
-              subtitle: const Text('ON for shoes (customer sees every size).\nOFF for clothing (only sizes in stock are shown).'),
-              value: showAll ?? Category.guessShowAllSizes(name.text),
-              onChanged: (v) => setD(() => showAll = v),
-            ),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Expanded(
+                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text('Show sold-out sizes crossed out', style: TextStyle(fontWeight: FontWeight.w700)),
+                  SizedBox(height: 2),
+                  Text('ON for shoes (customer sees every size).\nOFF for clothing (only sizes in stock).',
+                      style: TextStyle(fontSize: 12.5)),
+                ]),
+              ),
+              const SizedBox(width: 8),
+              Switch(
+                value: showAll ?? Category.guessShowAllSizes(name.text),
+                onChanged: (v) => setD(() => showAll = v),
+              ),
+            ]),
           ]),
           ),
         ),
@@ -158,7 +167,7 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                                 child: Text('No categories yet.\nAdd e.g. Clothing, Shoes, Belts, Caps.',
                                     textAlign: TextAlign.center))
                             : ListView(
-                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                                padding: EdgeInsets.fromLTRB(Screen.isPhone(context) ? 14 : 20, 0, Screen.isPhone(context) ? 14 : 20, 100),
                                 children: [
                                   for (final c in cats)
                                     Card(
@@ -176,8 +185,10 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                                               : null,
                                         ),
                                         subtitle: Text(
-                                            'Order ${c.sortOrder} · ${c.showAllSizes ? 'All sizes (sold-out crossed)' : 'In-stock sizes only'}'),
-                                        title: Text(c.name),
+                                            'Order ${c.sortOrder} · ${c.showAllSizes ? 'All sizes shown' : 'In-stock sizes only'}',
+                                            maxLines: 2,
+                                            overflow: TextOverflow.ellipsis),
+                                        title: Text(c.name, maxLines: 1, overflow: TextOverflow.ellipsis),
                                         onTap: () => _edit(existing: c, nextOrder: nextOrder),
                                         trailing: IconButton(
                                           tooltip: 'Delete',

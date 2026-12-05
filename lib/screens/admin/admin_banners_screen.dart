@@ -38,14 +38,14 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
       context: context,
       builder: (c) => StatefulBuilder(
         builder: (c, setD) => AlertDialog(
+          scrollable: true,
           title: Text(existing == null ? 'New banner' : 'Edit banner'),
           content: SizedBox(
             width: Screen.dialogWidth(context, max: 420),
-            child: SingleChildScrollView(
-              child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
                 const Text('Banner image *', style: TextStyle(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 4),
-                Text('Wide picture works best (about 1600 × 700).',
+                Text('Wide picture works best (about 1600 × 960).',
                     style: TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 8),
                 ImagePickerGrid(
@@ -66,11 +66,15 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String>(
+                  isExpanded: true, // long names get "…" instead of overflowing
                   initialValue: cats.any((x) => x.id == categoryId) ? categoryId : '',
                   decoration: const InputDecoration(labelText: 'When tapped, open'),
                   items: [
-                    const DropdownMenuItem(value: '', child: Text('Nothing (just a picture)')),
-                    for (final cat in cats) DropdownMenuItem(value: cat.id, child: Text('Category: ${cat.name}')),
+                    const DropdownMenuItem(
+                        value: '', child: Text('Nothing (just a picture)', overflow: TextOverflow.ellipsis)),
+                    for (final cat in cats)
+                      DropdownMenuItem(
+                          value: cat.id, child: Text('Category: ${cat.name}', overflow: TextOverflow.ellipsis)),
                   ],
                   onChanged: (v) => setD(() => categoryId = v ?? ''),
                 ),
@@ -89,7 +93,6 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
                 ),
                 if (error != null) Text(error!, style: TextStyle(color: AppColors.dangerText)),
               ]),
-            ),
           ),
           actions: [
             TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
@@ -179,7 +182,8 @@ class _AdminBannersScreenState extends State<AdminBannersScreen> {
                                     message: 'Add sliding banners for the top of the home page.',
                                   )
                                 : ListView(
-                                    padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                                    padding: EdgeInsets.fromLTRB(
+                                        Screen.isPhone(context) ? 14 : 20, 0, Screen.isPhone(context) ? 14 : 20, 100),
                                     children: [
                                       for (var i = 0; i < banners.length; i++)
                                         FadeSlideIn(
@@ -223,6 +227,43 @@ class _BannerTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final phone = Screen.isPhone(context);
+    final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(banner.title.isEmpty ? '(No title)' : banner.title,
+          maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
+      Text(
+        'Order ${banner.sortOrder} · ${linkName == null ? 'No link' : 'Opens $linkName'}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+      ),
+    ]);
+    final controls = Row(mainAxisSize: MainAxisSize.min, children: [
+      Tooltip(
+        message: banner.isActive ? 'Showing on home page' : 'Hidden',
+        child: Switch(value: banner.isActive, onChanged: onToggle),
+      ),
+      IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline_rounded), onPressed: onDelete),
+    ]);
+    // phones: picture on top (full width), text + switch + delete underneath
+    if (phone) {
+      return SoftCard(
+        padding: const EdgeInsets.all(10),
+        onTap: onEdit,
+        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: AspectRatio(
+              aspectRatio: 5 / 2,
+              child: banner.image.isEmpty
+                  ? Container(decoration: BoxDecoration(gradient: AppGradients.soft))
+                  : CachedNetworkImage(imageUrl: CloudinaryService.thumb(banner.image, width: 800), fit: BoxFit.cover),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Row(children: [Expanded(child: info), controls]),
+        ]),
+      );
+    }
     return SoftCard(
         padding: const EdgeInsets.all(12),
         onTap: onEdit,
@@ -238,21 +279,8 @@ class _BannerTile extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 14),
-          Expanded(
-            child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(banner.title.isEmpty ? '(No title)' : banner.title,
-                  maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w800)),
-              Text(
-                'Order ${banner.sortOrder} · ${linkName == null ? 'No link' : 'Opens $linkName'}',
-                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
-              ),
-            ]),
-          ),
-          Tooltip(
-            message: banner.isActive ? 'Showing on home page' : 'Hidden',
-            child: Switch(value: banner.isActive, onChanged: onToggle),
-          ),
-          IconButton(tooltip: 'Delete', icon: const Icon(Icons.delete_outline_rounded), onPressed: onDelete),
+          Expanded(child: info),
+          controls,
         ]),
       );
   }

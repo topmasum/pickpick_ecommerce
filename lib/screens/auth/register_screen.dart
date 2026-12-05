@@ -5,6 +5,7 @@ import '../../core/constants.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_scaffold.dart';
 import '../../widgets/ui_kit.dart';
+import 'after_login.dart';
 
 class RegisterScreen extends StatefulWidget {
   final String? from;
@@ -49,7 +50,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             email: _email.text,
             password: _password.text,
           );
-      // success: router redirect handles navigation
+      // success: go to `from` (checkout, product...) or home
+      if (mounted) await goAfterLogin(context, widget.from);
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.friendlyError(e));
     } finally {
@@ -64,6 +66,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       await context.read<AuthService>().signInWithGoogle();
+      if (mounted) await goAfterLogin(context, widget.from);
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.friendlyError(e));
     } finally {

@@ -5,6 +5,7 @@ import '../../core/constants.dart';
 import '../../services/auth_service.dart';
 import '../../widgets/auth_scaffold.dart';
 import '../../widgets/ui_kit.dart';
+import 'after_login.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? from; // where to go back after login (handled by router redirect)
@@ -36,7 +37,8 @@ class _LoginScreenState extends State<LoginScreen> {
     });
     try {
       await action();
-      // success: router redirect sends the user to `from` or home
+      // success: go to `from` (checkout, product...) or home / admin dashboard
+      if (mounted) await goAfterLogin(context, widget.from);
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.friendlyError(e));
     } finally {

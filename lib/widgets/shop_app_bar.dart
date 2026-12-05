@@ -18,15 +18,28 @@ class ShopAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
+    // same rounded bottom as the home page header
+    const radius = BorderRadius.vertical(bottom: Radius.circular(28));
     return AppBar(
       backgroundColor: Colors.transparent,
+      surfaceTintColor: Colors.transparent,
       foregroundColor: Colors.white,
       iconTheme: const IconThemeData(color: Colors.white),
-      flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
+      shape: const RoundedRectangleBorder(borderRadius: radius),
+      clipBehavior: Clip.antiAlias,
+      flexibleSpace: Container(decoration: const BoxDecoration(gradient: AppGradients.brand, borderRadius: radius)),
       leading: const ShopBackButton(),
+      titleSpacing: 0,
       title: Text(
         (title == null || title!.isEmpty) ? AppInfo.name : title!,
-        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 20),
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: TextStyle(
+          color: Colors.white,
+          fontWeight: FontWeight.w800,
+          // smaller title on phones so names like "My account" fit next to the icons
+          fontSize: MediaQuery.sizeOf(context).width < 380 ? 16 : (MediaQuery.sizeOf(context).width < 600 ? 17.5 : 20),
+        ),
       ),
       actions: [
         if (showCart) const CartIconButton(),

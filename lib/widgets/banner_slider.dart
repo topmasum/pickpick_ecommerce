@@ -46,7 +46,9 @@ class _BannerSliderState extends State<BannerSlider> {
   Widget build(BuildContext context) {
     if (_count == 0) return const SizedBox.shrink();
     final width = MediaQuery.sizeOf(context).width;
-    final height = (width * 0.45).clamp(170.0, 380.0);
+    // Phones get a taller banner (about 5:3) so the picture and text aren't squeezed;
+    // tablets / web keep a wide banner.
+    final height = width < 600 ? (width * 0.62).clamp(210.0, 330.0) : (width * 0.42).clamp(260.0, 420.0);
 
     return Column(children: [
       SizedBox(
