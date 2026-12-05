@@ -3,6 +3,8 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/auth_scaffold.dart';
+import '../../widgets/ui_kit.dart';
 
 class LoginScreen extends StatefulWidget {
   final String? from; // where to go back after login (handled by router redirect)
@@ -71,33 +73,14 @@ class _LoginScreenState extends State<LoginScreen> {
         ? '/register'
         : '/register?from=${Uri.encodeComponent(widget.from!)}';
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.canPop() ? context.pop() : context.go('/'),
-        ),
-      ),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Form(
+    return AuthScaffold(
+      title: widget.from != null ? 'Log in to order' : 'Welcome back!',
+      subtitle: widget.from != null ? 'Your cart is saved. Log in to place your order.' : 'Log in to ${AppInfo.name}',
+      child: Form(
               key: _form,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(AppInfo.name,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.headlineMedium?.copyWith(fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
-                  Text(
-                    widget.from != null ? 'Log in to place your order' : 'Welcome back',
-                    textAlign: TextAlign.center,
-                    style: Theme.of(context).textTheme.bodyLarge,
-                  ),
-                  const SizedBox(height: 28),
                   TextFormField(
                     controller: _email,
                     keyboardType: TextInputType.emailAddress,
@@ -129,12 +112,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     const SizedBox(height: 10),
                   ],
-                  FilledButton(
-                    onPressed: _busy ? null : _emailLogin,
-                    child: _busy
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Log in'),
-                  ),
+                  GradientButton(label: 'Log in', icon: Icons.login_rounded, loading: _busy, onPressed: _emailLogin),
                   const SizedBox(height: 16),
                   const Row(children: [
                     Expanded(child: Divider()),
@@ -158,9 +136,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

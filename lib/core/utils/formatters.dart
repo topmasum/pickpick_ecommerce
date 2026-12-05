@@ -26,3 +26,8 @@ String shortDate(DateTime? d) {
   final min = d.minute.toString().padLeft(2, '0');
   return '${d.day} ${m[d.month - 1]} ${d.year}, $h:$min ${d.hour < 12 ? 'AM' : 'PM'}';
 }
+/// "Exception: Cart is empty." -> "Cart is empty."
+String cleanError(Object e) => e.toString().replaceFirst('Exception: ', '');
+
+/// Bangladeshi mobile: 01XXXXXXXXX (11 digits), optional +88 / 88 prefix
+final bdPhone = RegExp(r'^(?:\+?88)?01[3-9]\d{8}$');

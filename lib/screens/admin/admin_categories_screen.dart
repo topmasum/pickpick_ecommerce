@@ -1,8 +1,13 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import '../../core/theme.dart';
 import '../../models/category.dart';
 import '../../services/category_service.dart';
+import '../../services/cloudinary_services.dart';
 import '../../services/product_service.dart';
+import '../../widgets/image_picker_grid.dart';
+import '../../widgets/ui_kit.dart';
 import 'admin_shell.dart';
 
 class AdminCategoriesScreen extends StatefulWidget {
@@ -20,17 +25,33 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
     final name = TextEditingController(text: existing?.name ?? '');
     final order = TextEditingController(text: '${existing?.sortOrder ?? nextOrder}');
     final formKey = GlobalKey<FormState>();
+    var image = existing?.image ?? '';
+    var uploading = false;
+    bool? showAll = existing?.showAllSizes; // null = decide from the name
 
     final saved = await showDialog<bool>(
       context: context,
-      builder: (c) => AlertDialog(
+      builder: (c) => StatefulBuilder(
+        builder: (c, setD) => AlertDialog(
         title: Text(existing == null ? 'New category' : 'Edit category'),
-        content: Form(
+        content: SizedBox(
+          width: Screen.dialogWidth(context, max: 380),
+          child: Form(
           key: formKey,
-          child: Column(mainAxisSize: MainAxisSize.min, children: [
+          child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Picture (square works best)', style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 8),
+            ImagePickerGrid(
+              images: image.isEmpty ? const [] : [image],
+              maxImages: 1,
+              onChanged: (urls) => setD(() => image = urls.isEmpty ? '' : urls.first),
+              onUploadingChanged: (u) => setD(() => uploading = u),
+            ),
+            const SizedBox(height: 16),
             TextFormField(
               controller: name,
               autofocus: true,
+              onChanged: (_) => setD(() {}), // updates the size switch default while typing
               textCapitalization: TextCapitalization.words,
               decoration: const InputDecoration(labelText: 'Name (e.g. Shoes)'),
               validator: (v) => (v == null || v.trim().isEmpty) ? 'Required' : null,
@@ -42,18 +63,30 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
               inputFormatters: [FilteringTextInputFormatter.digitsOnly],
               decoration: const InputDecoration(labelText: 'Display order', helperText: 'Lower shows first'),
             ),
+            const SizedBox(height: 8),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Show sold-out sizes crossed out'),
+              subtitle: const Text('ON for shoes (customer sees every size).\nOFF for clothing (only sizes in stock are shown).'),
+              value: showAll ?? Category.guessShowAllSizes(name.text),
+              onChanged: (v) => setD(() => showAll = v),
+            ),
           ]),
+          ),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(c, false), child: const Text('Cancel')),
           FilledButton(
             style: FilledButton.styleFrom(minimumSize: const Size(90, 40)),
-            onPressed: () {
-              if (formKey.currentState!.validate()) Navigator.pop(c, true);
-            },
-            child: const Text('Save'),
+            onPressed: uploading
+                ? null
+                : () {
+                    if (formKey.currentState!.validate()) Navigator.pop(c, true);
+                  },
+            child: Text(uploading ? 'Uploading…' : 'Save'),
           ),
         ],
+      ),
       ),
     );
 
@@ -61,8 +94,9 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
       final cat = Category(
         id: existing?.id ?? '',
         name: name.text.trim(),
-        image: existing?.image ?? '',
+        image: image,
         sortOrder: int.tryParse(order.text) ?? nextOrder,
+        showAllSizes: showAll ?? Category.guessShowAllSizes(name.text),
       );
       if (existing == null) {
         await _service.create(cat);
@@ -118,30 +152,42 @@ class _AdminCategoriesScreenState extends State<AdminCategoriesScreen> {
                 child: snap.hasError
                     ? Center(child: Text('Error: ${snap.error}'))
                     : !snap.hasData
-                    ? const Center(child: CircularProgressIndicator())
-                    : cats.isEmpty
-                    ? const Center(
-                    child: Text('No categories yet.\nAdd e.g. Clothing, Shoes, Belts, Caps.',
-                        textAlign: TextAlign.center))
-                    : ListView(
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
-                  children: [
-                    for (final c in cats)
-                      Card(
-                        color: Colors.white,
-                        child: ListTile(
-                          leading: CircleAvatar(child: Text('${c.sortOrder}')),
-                          title: Text(c.name),
-                          onTap: () => _edit(existing: c, nextOrder: nextOrder),
-                          trailing: IconButton(
-                            tooltip: 'Delete',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => _delete(c),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
+                        ? const Center(child: CircularProgressIndicator())
+                        : cats.isEmpty
+                            ? const Center(
+                                child: Text('No categories yet.\nAdd e.g. Clothing, Shoes, Belts, Caps.',
+                                    textAlign: TextAlign.center))
+                            : ListView(
+                                padding: const EdgeInsets.fromLTRB(20, 0, 20, 100),
+                                children: [
+                                  for (final c in cats)
+                                    Card(
+                                      color: Colors.white,
+                                      child: ListTile(
+                                        leading: CircleAvatar(
+                                          radius: 24,
+                                          backgroundColor: AppColors.surfaceTint,
+                                          backgroundImage: c.image.isEmpty
+                                              ? null
+                                              : CachedNetworkImageProvider(CloudinaryService.thumb(c.image, width: 150)),
+                                          child: c.image.isEmpty
+                                              ? Text('${c.sortOrder}',
+                                                  style: const TextStyle(fontWeight: FontWeight.w900, color: AppColors.purple))
+                                              : null,
+                                        ),
+                                        subtitle: Text(
+                                            'Order ${c.sortOrder} · ${c.showAllSizes ? 'All sizes (sold-out crossed)' : 'In-stock sizes only'}'),
+                                        title: Text(c.name),
+                                        onTap: () => _edit(existing: c, nextOrder: nextOrder),
+                                        trailing: IconButton(
+                                          tooltip: 'Delete',
+                                          icon: const Icon(Icons.delete_outline),
+                                          onPressed: () => _delete(c),
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
               ),
             ],
           ),

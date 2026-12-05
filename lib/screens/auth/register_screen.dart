@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
+import '../../core/constants.dart';
 import '../../services/auth_service.dart';
+import '../../widgets/auth_scaffold.dart';
+import '../../widgets/ui_kit.dart';
 
 class RegisterScreen extends StatefulWidget {
   final String? from;
@@ -41,11 +44,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     });
     try {
       await context.read<AuthService>().registerWithEmail(
-        name: _name.text,
-        phone: _phone.text.replaceAll(' ', ''),
-        email: _email.text,
-        password: _password.text,
-      );
+            name: _name.text,
+            phone: _phone.text.replaceAll(' ', ''),
+            email: _email.text,
+            password: _password.text,
+          );
       // success: router redirect handles navigation
     } catch (e) {
       if (mounted) setState(() => _error = AuthService.friendlyError(e));
@@ -71,16 +74,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
   @override
   Widget build(BuildContext context) {
     final loginPath =
-    widget.from == null ? '/login' : '/login?from=${Uri.encodeComponent(widget.from!)}';
+        widget.from == null ? '/login' : '/login?from=${Uri.encodeComponent(widget.from!)}';
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
-      body: Center(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Form(
+    return AuthScaffold(
+      title: 'Create account',
+      subtitle: 'Join ${AppInfo.name}. It takes 30 seconds.',
+      child: Form(
               key: _form,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -98,7 +97,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     decoration: const InputDecoration(
                         labelText: 'Mobile number', hintText: '01XXXXXXXXX', prefixIcon: Icon(Icons.phone_outlined)),
                     validator: (v) =>
-                    (v == null || !_bdPhone.hasMatch(v.replaceAll(' ', ''))) ? 'Enter a valid BD mobile number' : null,
+                        (v == null || !_bdPhone.hasMatch(v.replaceAll(' ', ''))) ? 'Enter a valid BD mobile number' : null,
                   ),
                   const SizedBox(height: 14),
                   TextFormField(
@@ -133,11 +132,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     Text(_error!, style: TextStyle(color: Theme.of(context).colorScheme.error)),
                     const SizedBox(height: 10),
                   ],
-                  FilledButton(
-                    onPressed: _busy ? null : _register,
-                    child: _busy
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(strokeWidth: 2))
-                        : const Text('Create account'),
+                  GradientButton(
+                    label: 'Create account',
+                    icon: Icons.person_add_alt_1_rounded,
+                    loading: _busy,
+                    onPressed: _register,
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
@@ -156,9 +155,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ],
               ),
             ),
-          ),
-        ),
-      ),
     );
   }
 }

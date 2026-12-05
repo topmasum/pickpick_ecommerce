@@ -21,8 +21,14 @@ class OrderService {
     // Re-read products so the order uses current prices and real stock
     final checked = <OrderItem>[];
     for (final item in items) {
-      final snap = await _db.collection('products').doc(item.productId).get();
-      if (!snap.exists) throw Exception('${item.name} is no longer available.');
+      DocumentSnapshot<Map<String, dynamic>> snap;
+      try {
+        snap = await _db.collection('products').doc(item.productId).get();
+      } on FirebaseException {
+        // Hidden products can't be read by customers (security rules) -> treat as unavailable
+        throw Exception('${item.name} is no longer available. Remove it from your cart.');
+      }
+      if (!snap.exists) throw Exception('${item.name} is no longer available. Remove it from your cart.');
       final p = Product.fromDoc(snap);
       final v = p.variantById(item.variantId);
       if (!p.isActive || v == null) throw Exception('${item.name} is no longer available.');
@@ -62,6 +68,17 @@ class OrderService {
     });
     return ref.id;
   }
+
+  /// Live view of one order (customer: own orders only, by security rules)
+  Stream<ShopOrder?> watchOrder(String orderId) => _db
+      .collection('orders')
+      .doc(orderId)
+      .snapshots()
+      .map((s) => s.exists ? ShopOrder.fromDoc(s) : null);
+
+  /// Customer can cancel only their own PENDING order (enforced by rules)
+  Future<void> cancelMyOrder(String orderId) =>
+      _db.collection('orders').doc(orderId).update({'status': 'cancelled'});
 
   Stream<List<ShopOrder>> myOrders(String uid) => _db
       .collection('orders')
@@ -148,6 +165,37 @@ class OrderService {
             {'variants': p.variants.map((v) => v.toMap()).toList()});
       }
       tx.update(orderRef, {'status': 'confirmed', 'seenByAdmin': true});
+    });
+  }
+  /// Admin cancel. If stock was already reduced (confirmed/shipped), put it back.
+  Future<void> cancelOrderAdmin(String orderId) async {
+    await _db.runTransaction((tx) async {
+      final orderRef = _db.collection('orders').doc(orderId);
+      final order = ShopOrder.fromDoc(await tx.get(orderRef));
+      if (order.status == OrderStatus.cancelled || order.status == OrderStatus.delivered) {
+        throw Exception('This order is already ${order.status.name}.');
+      }
+      final restock = order.status == OrderStatus.confirmed || order.status == OrderStatus.shipped;
+
+      final products = <String, Product>{};
+      if (restock) {
+        for (final id in order.items.map((i) => i.productId).toSet()) {
+          final snap = await tx.get(_db.collection('products').doc(id));
+          if (snap.exists) products[id] = Product.fromDoc(snap); // deleted products are skipped
+        }
+        for (final item in order.items) {
+          final p = products[item.productId];
+          if (p == null) continue;
+          final idx = p.variants.indexWhere((v) => v.id == item.variantId);
+          if (idx < 0) continue;
+          p.variants[idx] = p.variants[idx].copyWith(stock: p.variants[idx].stock + item.qty);
+        }
+        for (final p in products.values) {
+          tx.update(_db.collection('products').doc(p.id),
+              {'variants': p.variants.map((v) => v.toMap()).toList()});
+        }
+      }
+      tx.update(orderRef, {'status': 'cancelled', 'seenByAdmin': true});
     });
   }
 

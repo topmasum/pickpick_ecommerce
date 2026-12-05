@@ -21,6 +21,10 @@ class ProductService {
         .map((s) => s.docs.map(Product.fromDoc).toList());
   }
 
+  /// Live product (stock updates instantly). Errors if the product is hidden (rules).
+  Stream<Product?> watchById(String id) =>
+      _col.doc(id).snapshots().map((s) => s.exists ? Product.fromDoc(s) : null);
+
   Future<Product?> getById(String id) async {
     final snap = await _col.doc(id).get();
     return snap.exists ? Product.fromDoc(snap) : null;
@@ -35,6 +39,8 @@ class ProductService {
   }
 
   Future<void> setActive(String id, bool active) => _col.doc(id).update({'isActive': active});
+
+  Future<void> setNewArrival(String id, bool value) => _col.doc(id).update({'isNewArrival': value});
 
   Future<void> delete(String id) => _col.doc(id).delete();
 

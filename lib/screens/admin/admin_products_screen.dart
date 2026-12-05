@@ -84,47 +84,67 @@ class _AdminProductsScreenState extends State<AdminProductsScreen> {
                         final priceText = prices.isEmpty
                             ? taka(p.basePrice)
                             : prices.first == prices.last
-                            ? taka(prices.first)
-                            : '${taka(prices.first)} – ${taka(prices.last)}';
+                                ? taka(prices.first)
+                                : '${taka(prices.first)} – ${taka(prices.last)}';
+                        final thumb = ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: SizedBox(
+                            width: 56,
+                            height: 56,
+                            child: p.images.isEmpty
+                                ? const Icon(Icons.image_not_supported_outlined)
+                                : CachedNetworkImage(
+                                    imageUrl: CloudinaryService.thumb(p.images.first, width: 150),
+                                    fit: BoxFit.cover,
+                                  ),
+                          ),
+                        );
+                        final info = Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                          Text(p.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15)),
+                          const SizedBox(height: 2),
+                          Text(
+                            '${catNames[p.categoryId] ?? 'No category'} · $priceText\n'
+                            'Stock ${p.totalStock} · ${p.variants.length} variant(s)',
+                            style: const TextStyle(color: Color(0xFF7A6C8C), fontSize: 12.5),
+                          ),
+                        ]);
+                        final actions = Row(mainAxisSize: MainAxisSize.min, children: [
+                          IconButton(
+                            tooltip: p.isNewArrival ? 'Pinned to New arrivals (tap to unpin)' : 'Pin to New arrivals',
+                            icon: Icon(
+                              p.isNewArrival ? Icons.auto_awesome_rounded : Icons.auto_awesome_outlined,
+                              color: p.isNewArrival ? const Color(0xFFEE348E) : Colors.grey,
+                            ),
+                            onPressed: () => _products.setNewArrival(p.id, !p.isNewArrival),
+                          ),
+                          Tooltip(
+                            message: p.isActive ? 'Visible in shop' : 'Hidden from shop',
+                            child: Switch(value: p.isActive, onChanged: (v) => _products.setActive(p.id, v)),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _delete(p),
+                          ),
+                        ]);
+                        final phone = MediaQuery.sizeOf(context).width < 600;
                         return Card(
                           color: Colors.white,
-                          child: ListTile(
-                            contentPadding: const EdgeInsets.all(10),
-                            leading: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: SizedBox(
-                                width: 56,
-                                height: 56,
-                                child: p.images.isEmpty
-                                    ? const Icon(Icons.image_not_supported_outlined)
-                                    : CachedNetworkImage(
-                                  imageUrl: CloudinaryService.thumb(p.images.first, width: 150),
-                                  fit: BoxFit.cover,
-                                ),
-                              ),
-                            ),
-                            title: Text(p.name, maxLines: 1, overflow: TextOverflow.ellipsis),
-                            subtitle: Text(
-                              '${catNames[p.categoryId] ?? 'No category'} · $priceText · '
-                                  'Stock ${p.totalStock} · ${p.variants.length} variant(s)',
-                            ),
+                          child: InkWell(
+                            borderRadius: BorderRadius.circular(20),
                             onTap: () => context.go('/admin/products/${p.id}/edit'),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                Tooltip(
-                                  message: p.isActive ? 'Visible in shop' : 'Hidden from shop',
-                                  child: Switch(
-                                    value: p.isActive,
-                                    onChanged: (v) => _products.setActive(p.id, v),
-                                  ),
-                                ),
-                                IconButton(
-                                  tooltip: 'Delete',
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () => _delete(p),
-                                ),
-                              ],
+                            child: Padding(
+                              padding: const EdgeInsets.all(12),
+                              child: phone
+                                  // phone: actions on their own line under the product
+                                  ? Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                                      Row(children: [thumb, const SizedBox(width: 12), Expanded(child: info)]),
+                                      Align(alignment: Alignment.centerRight, child: actions),
+                                    ])
+                                  : Row(children: [thumb, const SizedBox(width: 14), Expanded(child: info), actions]),
                             ),
                           ),
                         );

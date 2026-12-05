@@ -1,11 +1,14 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
+import '../../core/theme.dart';
 import '../../models/category.dart';
 import '../../models/product.dart';
 import '../../services/category_service.dart';
 import '../../services/product_service.dart';
 import '../../widgets/image_picker_grid.dart';
+import '../../widgets/ui_kit.dart';
 import 'admin_shell.dart';
 
 /// Add product (productId == null) or edit product.
@@ -37,22 +40,22 @@ class _VariantDraft {
         sku = TextEditingController(text: sku);
 
   factory _VariantDraft.fromVariant(Variant v) => _VariantDraft(
-    id: v.id,
-    size: v.size,
-    color: v.color,
-    price: v.price == null ? '' : _num(v.price!),
-    stock: '${v.stock}',
-    sku: v.sku,
-  );
+        id: v.id,
+        size: v.size,
+        color: v.color,
+        price: v.price == null ? '' : _num(v.price!),
+        stock: '${v.stock}',
+        sku: v.sku,
+      );
 
   Variant toVariant() => Variant(
-    id: id,
-    size: size.text.trim(),
-    color: color.text.trim(),
-    price: price.text.trim().isEmpty ? null : double.parse(price.text.trim()),
-    stock: int.parse(stock.text.trim()),
-    sku: sku.text.trim(),
-  );
+        id: id,
+        size: size.text.trim(),
+        color: color.text.trim(),
+        price: price.text.trim().isEmpty ? null : double.parse(price.text.trim()),
+        stock: int.parse(stock.text.trim()),
+        sku: sku.text.trim(),
+      );
 
   void dispose() {
     for (final c in [size, color, price, stock, sku]) {
@@ -62,6 +65,15 @@ class _VariantDraft {
 }
 
 String _num(double v) => v == v.roundToDouble() ? v.toInt().toString() : v.toString();
+
+/// Which ready-made size list the quick-add panel offers
+enum _SizeKind { clothing, shoes, oneSize }
+
+const _presets = {
+  _SizeKind.clothing: ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'],
+  _SizeKind.shoes: ['36', '37', '38', '39', '40', '41', '42', '43', '44', '45', '46'],
+  _SizeKind.oneSize: ['Free'],
+};
 
 class _ProductFormScreenState extends State<ProductFormScreen> {
   final _form = GlobalKey<FormState>();
@@ -73,9 +85,17 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   final _basePrice = TextEditingController();
   String? _categoryId;
   bool _isActive = true;
+  bool _isNewArrival = false;
   List<String> _images = [];
   final List<_VariantDraft> _variants = [];
   DateTime? _createdAt;
+
+  // ----- quick add -----
+  List<Category> _cats = const [];
+  _SizeKind? _kindOverride; // null = decide from the category
+  final Set<String> _qaSizes = {};
+  final _qaColor = TextEditingController();
+  final _qaStock = TextEditingController(text: '5');
 
   bool _loading = false;
   bool _saving = false;
@@ -84,9 +104,15 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
 
   bool get _isEdit => widget.productId != null;
 
+  StreamSubscription<List<Category>>? _catSub;
+
   @override
   void initState() {
     super.initState();
+    // Keep a copy of the categories so Quick add knows clothing vs shoes
+    _catSub = CategoryService().watchAll().listen((c) {
+      if (mounted) setState(() => _cats = c);
+    }, onError: (_) {});
     if (_isEdit) {
       _load();
     } else {
@@ -111,6 +137,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       _basePrice.text = _num(p.basePrice);
       _categoryId = p.categoryId.isEmpty ? null : p.categoryId;
       _isActive = p.isActive;
+      _isNewArrival = p.isNewArrival;
       _images = List.of(p.images);
       _createdAt = p.createdAt;
       _variants
@@ -126,6 +153,9 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
     _name.dispose();
     _description.dispose();
     _basePrice.dispose();
+    _catSub?.cancel();
+    _qaColor.dispose();
+    _qaStock.dispose();
     for (final v in _variants) {
       v.dispose();
     }
@@ -133,6 +163,173 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
   }
 
   void _addVariant() => setState(() => _variants.add(_VariantDraft()));
+
+  /// Clothing / shoes / one size, guessed from the chosen category unless the admin switched it
+  _SizeKind get _kind {
+    if (_kindOverride != null) return _kindOverride!;
+    final cat = _cats.where((c) => c.id == _categoryId).firstOrNull;
+    if (cat == null) return _SizeKind.clothing;
+    final n = cat.name.toLowerCase();
+    if (n.contains('belt') || n.contains('cap') || n.contains('hat') || n.contains('accessor')) {
+      return _SizeKind.oneSize;
+    }
+    return cat.showAllSizes ? _SizeKind.shoes : _SizeKind.clothing;
+  }
+
+  bool _isBlank(_VariantDraft d) =>
+      d.size.text.trim().isEmpty && d.color.text.trim().isEmpty && d.stock.text.trim().isEmpty;
+
+  /// Adds one variant row per selected size, all with the same color + stock.
+  void _quickAdd() {
+    final color = _qaColor.text.trim();
+    final stock = int.tryParse(_qaStock.text.trim());
+    final sizes = _kind == _SizeKind.oneSize
+        ? ['Free']
+        : _presets[_kind]!.where(_qaSizes.contains).toList();
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (sizes.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('Tap the sizes you want to add first.')));
+      return;
+    }
+    if (color.isEmpty) {
+      messenger.showSnackBar(const SnackBar(content: Text('Type a color (e.g. Black).')));
+      return;
+    }
+    if (stock == null || stock < 0) {
+      messenger.showSnackBar(const SnackBar(content: Text('Enter stock per size (0 or more).')));
+      return;
+    }
+
+    var added = 0;
+    var skipped = 0;
+    setState(() {
+      // drop the empty starter row(s) so the list stays clean
+      final blanks = _variants.where(_isBlank).toList();
+      for (final b in blanks) {
+        _variants.remove(b);
+        b.dispose();
+      }
+      for (final size in sizes) {
+        final exists = _variants.any((v) =>
+            v.size.text.trim().toLowerCase() == size.toLowerCase() &&
+            v.color.text.trim().toLowerCase() == color.toLowerCase());
+        if (exists) {
+          skipped++;
+          continue;
+        }
+        _variants.add(_VariantDraft(size: size, color: color, stock: '$stock'));
+        added++;
+      }
+      if (_variants.isEmpty) _variants.add(_VariantDraft());
+      _qaSizes.clear();
+      _qaColor.clear();
+    });
+    messenger.showSnackBar(SnackBar(
+      content: Text('Added $added variant(s) in $color${skipped > 0 ? ' · $skipped already existed' : ''}. '
+          'Add another color the same way.'),
+    ));
+  }
+
+  Widget _quickAddPanel() {
+    final kind = _kind;
+    final sizes = _presets[kind]!;
+    final allSelected = sizes.every(_qaSizes.contains);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(gradient: AppGradients.soft, borderRadius: BorderRadius.circular(18)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        const Row(children: [
+          Icon(Icons.bolt_rounded, color: AppColors.pink),
+          SizedBox(width: 6),
+          Text('Quick add sizes', style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16)),
+        ]),
+        const SizedBox(height: 4),
+        const Text('Pick sizes, type one color and stock, tap Add. Repeat for each color.',
+            style: TextStyle(color: AppColors.muted, fontSize: 12.5)),
+        const SizedBox(height: 12),
+        SegmentedButton<_SizeKind>(
+          showSelectedIcon: false,
+          // icons only fit next to the labels on bigger screens
+          segments: [
+            ButtonSegment(
+                value: _SizeKind.clothing,
+                label: const Text('Clothing'),
+                icon: Screen.isPhone(context) ? null : const Icon(Icons.checkroom_rounded)),
+            ButtonSegment(
+                value: _SizeKind.shoes,
+                label: const Text('Shoes'),
+                icon: Screen.isPhone(context) ? null : const Icon(Icons.hiking_rounded)),
+            ButtonSegment(
+                value: _SizeKind.oneSize,
+                label: const Text('One size'),
+                icon: Screen.isPhone(context) ? null : const Icon(Icons.all_inclusive_rounded)),
+          ],
+          selected: {kind},
+          onSelectionChanged: (v) => setState(() {
+            _kindOverride = v.first;
+            _qaSizes.clear();
+          }),
+        ),
+        const SizedBox(height: 12),
+        if (kind == _SizeKind.oneSize)
+          const Text('Belts, caps and other one-size items get size "Free".',
+              style: TextStyle(fontWeight: FontWeight.w600))
+        else ...[
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final size in sizes)
+              FilterChip(
+                label: Text(size, style: const TextStyle(fontWeight: FontWeight.w800)),
+                selected: _qaSizes.contains(size),
+                showCheckmark: false,
+                selectedColor: AppColors.purple,
+                labelStyle: TextStyle(color: _qaSizes.contains(size) ? Colors.white : AppColors.purple),
+                onSelected: (on) => setState(() => on ? _qaSizes.add(size) : _qaSizes.remove(size)),
+              ),
+          ]),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => setState(() => allSelected ? _qaSizes.clear() : _qaSizes.addAll(sizes)),
+              child: Text(allSelected ? 'Clear all' : 'Select all'),
+            ),
+          ),
+        ],
+        const SizedBox(height: 8),
+        Wrap(spacing: 10, runSpacing: 10, crossAxisAlignment: WrapCrossAlignment.center, children: [
+          SizedBox(
+            width: Screen.isPhone(context) ? double.infinity : 180,
+            child: TextField(
+              controller: _qaColor,
+              textCapitalization: TextCapitalization.words,
+              decoration: const InputDecoration(labelText: 'Color', hintText: 'e.g. Black', isDense: true),
+            ),
+          ),
+          SizedBox(
+            width: 130,
+            child: TextField(
+              controller: _qaStock,
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(labelText: 'Stock per size', isDense: true),
+            ),
+          ),
+          SizedBox(
+            width: Screen.isPhone(context) ? double.infinity : 200,
+            child: GradientButton(
+              label: kind == _SizeKind.oneSize
+                  ? 'Add one size'
+                  : 'Add ${_qaSizes.length} size${_qaSizes.length == 1 ? '' : 's'}',
+              icon: Icons.add_rounded,
+              height: 46,
+              onPressed: _quickAdd,
+            ),
+          ),
+        ]),
+      ]),
+    );
+  }
 
   void _removeVariant(int i) {
     if (_variants.length == 1) return;
@@ -166,6 +363,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
       images: _images,
       variants: variants,
       isActive: _isActive,
+      isNewArrival: _isNewArrival,
       createdAt: _createdAt,
     );
 
@@ -280,7 +478,11 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                                 items: [
                                   for (final c in cats) DropdownMenuItem(value: c.id, child: Text(c.name)),
                                 ],
-                                onChanged: (v) => setState(() => _categoryId = v),
+                                onChanged: (v) => setState(() {
+                                  _categoryId = v;
+                                  _kindOverride = null; // re-guess sizes for the new category
+                                  _qaSizes.clear();
+                                }),
                               );
                             },
                           ),
@@ -303,14 +505,30 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                             value: _isActive,
                             onChanged: (v) => setState(() => _isActive = v),
                           ),
+                          SwitchListTile(
+                            contentPadding: EdgeInsets.zero,
+                            secondary: const Icon(Icons.auto_awesome_rounded, color: AppColors.pink),
+                            title: const Text('Show in "New arrivals"'),
+                            subtitle: const Text('Pinned first. The row shows max 5; the newest products fill the rest.'),
+                            value: _isNewArrival,
+                            onChanged: (v) => setState(() => _isNewArrival = v),
+                          ),
                         ]),
                       ),
                       _Section(
                         title: 'Variants & stock',
-                        subtitle: 'One row per size/color. For one-size items (belts, caps) use size "Free".',
+                        subtitle: 'One row per size + color. Use Quick add, then adjust any row below.',
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            _quickAddPanel(),
+                            if (_variants.isNotEmpty && !_variants.every(_isBlank))
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: Text('${_variants.where((v) => !_isBlank(v)).length} variant(s) · '
+                                    'total stock ${_variants.fold<int>(0, (t, v) => t + (int.tryParse(v.stock.text) ?? 0))}',
+                                    style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.purple)),
+                              ),
                             for (var i = 0; i < _variants.length; i++)
                               _VariantRow(
                                 key: ObjectKey(_variants[i]),
@@ -329,7 +547,7 @@ class _ProductFormScreenState extends State<ProductFormScreen> {
                               child: TextButton.icon(
                                 onPressed: _addVariant,
                                 icon: const Icon(Icons.add),
-                                label: const Text('Add variant'),
+                                label: const Text('Add a row manually'),
                               ),
                             ),
                           ],
@@ -366,24 +584,24 @@ class _Section extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Card(
-    color: Colors.white,
-    margin: const EdgeInsets.only(bottom: 16),
-    child: Padding(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
-          if (subtitle != null) ...[
-            const SizedBox(height: 4),
-            Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
-          ],
-          const SizedBox(height: 14),
-          child,
-        ],
-      ),
-    ),
-  );
+        color: Colors.white,
+        margin: const EdgeInsets.only(bottom: 16),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(title, style: Theme.of(context).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.bold)),
+              if (subtitle != null) ...[
+                const SizedBox(height: 4),
+                Text(subtitle!, style: Theme.of(context).textTheme.bodySmall),
+              ],
+              const SizedBox(height: 14),
+              child,
+            ],
+          ),
+        ),
+      );
 }
 
 class _VariantRow extends StatelessWidget {
@@ -413,7 +631,7 @@ class _VariantRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     Widget field(TextEditingController c, String label,
-        {FormFieldValidator<String>? validator, List<TextInputFormatter>? formatters, TextInputType? keyboard}) =>
+            {FormFieldValidator<String>? validator, List<TextInputFormatter>? formatters, TextInputType? keyboard}) =>
         SizedBox(
           width: 150,
           child: TextFormField(
