@@ -121,6 +121,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final field = _pick(40.0, 44.0, 54.0); // height of the search box itself
     final searchBar = field + _pick(10.0, 12.0, 16.0); // + space under it
     final logo = _pick(34.0, 40.0, 44.0);
+    // banner slider shows 92% of the width -> 4% gap each side; search bar lines up with it
+    final wideSide = MediaQuery.sizeOf(context).width * 0.04;
     return SliverAppBar(
       pinned: true,
       expandedHeight: toolbar + searchBar + _pick(6.0, 10.0, 16.0),
@@ -169,10 +171,10 @@ class _HomeScreenState extends State<HomeScreen> {
         preferredSize: Size.fromHeight(searchBar),
         child: Center(
           child: ConstrainedBox(
-            // phones: narrower bar with side space; tablet / web: wide bar (up to 1000 px)
-            constraints: BoxConstraints(maxWidth: _sizeClass < 2 ? 620 : 1000),
+            // phones: narrower bar with side space; tablet / web: as wide as the banner below
+            constraints: BoxConstraints(maxWidth: _sizeClass < 2 ? 620 : double.infinity),
             child: Padding(
-              padding: EdgeInsets.fromLTRB(_pick(26.0, 32.0, 24.0), 0, _pick(26.0, 32.0, 24.0), _pick(10.0, 12.0, 16.0)),
+              padding: EdgeInsets.fromLTRB(_pick(26.0, 32.0, wideSide), 0, _pick(26.0, 32.0, wideSide), _pick(10.0, 12.0, 16.0)),
               child: Container(
                 height: field,
                 alignment: Alignment.center,

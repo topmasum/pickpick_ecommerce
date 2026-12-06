@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' show ImageFilter;
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -48,7 +49,8 @@ class _BannerSliderState extends State<BannerSlider> {
     final width = MediaQuery.sizeOf(context).width;
     // Phones get a taller banner (about 5:3) so the picture and text aren't squeezed;
     // tablets / web keep a wide banner.
-    final height = width < 600 ? (width * 0.62).clamp(210.0, 330.0) : (width * 0.42).clamp(260.0, 420.0);
+    // Big screens: a bit taller (max 560 px); the whole picture is shown there (see _Slide).
+    final height = width < 600 ? (width * 0.62).clamp(210.0, 330.0) : (width * 0.34).clamp(280.0, 560.0);
 
     return Column(children: [
       SizedBox(
@@ -129,12 +131,35 @@ class _Slide extends StatelessWidget {
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(24), boxShadow: AppShadows.card),
           clipBehavior: Clip.antiAlias,
           child: Stack(fit: StackFit.expand, children: [
-            CachedNetworkImage(
-              imageUrl: CloudinaryService.thumb(banner.image, width: 1600),
-              fit: BoxFit.cover,
-              placeholder: (_, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
-              errorWidget: (_, _, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
-            ),
+            if (phone)
+              // phones: fill the card (banner shape is close to the picture shape)
+              CachedNetworkImage(
+                imageUrl: CloudinaryService.thumb(banner.image, width: 1600),
+                fit: BoxFit.cover,
+                placeholder: (_, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
+                errorWidget: (_, _, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
+              )
+            else ...[
+              // big screens: the card is much wider than the picture, so "cover" cut off the
+              // top and bottom. Show the WHOLE picture in the middle and fill the sides with
+              // a blurred, darkened copy of the same picture.
+              ImageFiltered(
+                imageFilter: ImageFilter.blur(sigmaX: 28, sigmaY: 28),
+                child: CachedNetworkImage(
+                  imageUrl: CloudinaryService.thumb(banner.image, width: 800),
+                  fit: BoxFit.cover,
+                  placeholder: (_, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
+                  errorWidget: (_, _, _) => Container(decoration: const BoxDecoration(gradient: AppGradients.brand)),
+                ),
+              ),
+              Container(color: Colors.black.withValues(alpha: 0.25)),
+              CachedNetworkImage(
+                imageUrl: CloudinaryService.thumb(banner.image, width: 2000),
+                fit: BoxFit.contain,
+                placeholder: (_, _) => const SizedBox.shrink(),
+                errorWidget: (_, _, _) => const SizedBox.shrink(),
+              ),
+            ],
             if (hasText) Container(decoration: const BoxDecoration(gradient: AppGradients.photoShade)),
             if (hasText)
               Positioned(
