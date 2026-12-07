@@ -1,4 +1,5 @@
 import 'package:firebase_core/firebase_core.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_web_plugins/url_strategy.dart';
 import 'package:go_router/go_router.dart';
@@ -17,7 +18,14 @@ Future<void> main() async {
   // context.push() also updates the browser address bar, so refresh/back work on web
   GoRouter.optionURLReflectsImperativeAPIs = true;
 
-  await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+  var options = DefaultFirebaseOptions.currentPlatform;
+  // Website on Vercel: run Google sign-in through our own domain (vercel.json forwards
+  // /__/auth/* to Firebase). Phones' browsers block the login helper when it lives on a
+  // different site (firebaseapp.com), which showed "missing initial state".
+  if (kIsWeb && Uri.base.host.endsWith('.vercel.app')) {
+    options = options.copyWith(authDomain: Uri.base.host);
+  }
+  await Firebase.initializeApp(options: options);
 
   final cart = CartProvider();
   await cart.load();
